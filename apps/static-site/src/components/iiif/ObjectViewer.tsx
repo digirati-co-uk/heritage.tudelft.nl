@@ -5,22 +5,22 @@ import { Dialog } from "@headlessui/react";
 import { useState } from "react";
 import { usePress } from "react-aria";
 import { Button } from "react-aria-components";
-import { CanvasPanel, useManifest } from "react-iiif-vault";
+import { CanvasPanel } from "react-iiif-vault";
 import { CloseIcon } from "../icons/CloseIcon";
-import { AutoLanguage } from "../pages/AutoLanguage";
 
 export function ObjectViewer({
   className,
   objectLink,
   objectCanvasId,
+  caption,
   children,
 }: {
   className?: string;
   objectLink?: string;
   objectCanvasId?: string;
+  caption: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const manifest = useManifest();
   const [isOpen, setIsOpen] = useState(false);
   const open = usePress({
     onPress: () => setIsOpen(true),
@@ -45,14 +45,7 @@ export function ObjectViewer({
             </div>
 
             <footer className="flex flex-col items-center gap-8 bg-black p-8 text-white md:min-h-32 md:flex-row">
-              <div className="flex-1">
-                <div>
-                  <AutoLanguage>{manifest?.label}</AutoLanguage>
-                </div>
-                <div>
-                  <AutoLanguage>{manifest?.summary}</AutoLanguage>
-                </div>
-              </div>
+              <div className="flex-1">{caption}</div>
               {objectLink ? (
                 <Link
                   href={`/${getObjectSlug(objectLink)}${objectCanvasId ? `?c=${objectCanvasId}` : ""}`}
