@@ -26,6 +26,11 @@ export function ArticleExhibition(props: ArticleExhibitionProps) {
         options={{
           coverImages: true,
           fullWidthGrid: true,
+          showProgressBar: false,
+          showProgressTableOfContents: false,
+          showNavigationControls: false,
+          metadataPopup: false,
+          ignoreCanvasBackgrounds: true,
         }}
         language="en"
         viewObjectLinks={viewObjectLinks}
