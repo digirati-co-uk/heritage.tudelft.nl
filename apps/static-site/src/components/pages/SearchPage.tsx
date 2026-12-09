@@ -20,7 +20,7 @@ export function SearchPage({
         <h1 className="mb-4 mt-6 text-3xl font-medium leading-tight text-gray-900">{title}</h1>
 
         <SearchWrapper routing>
-          {(facets) => (
+          {(facets, { hasCollectionFacet }) => (
             <>
               <SearchBox
                 classNames={{
@@ -54,7 +54,7 @@ export function SearchPage({
                   />
                 </div>
                 <div className="w-full md:w-1/4">
-                  {featured && (
+                  {featured && hasCollectionFacet && (
                     <CollectionFacet sections={featured.items.filter((item) => item.type === "Collection")} />
                   )}
                   {facets.map((facet) => {

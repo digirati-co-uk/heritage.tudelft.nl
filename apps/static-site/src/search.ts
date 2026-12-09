@@ -33,10 +33,38 @@ const searchConfiguration: TypesenseInstantsearchAdapterOptions = {
   additionalSearchParameters: {},
 };
 
+// Temporary live-schema probe so initial deploys don't break `/search` before
+// Typesense `production-manifests` is recreated with `collectionSlugs`.
+// TODO: remove once production Typesense schema includes `collectionSlugs`.
+async function typesenseSupportsFacet(fieldName: string): Promise<boolean> {
+  const node = typesenseServerConfig.nodes[0];
+  if (!node) return false;
+  try {
+    const url = `${node.protocol}://${node.host}:${node.port}/collections/${encodeURIComponent(
+      TYPESENSE_COLLECTION_NAME,
+    )}/documents/search?q=*&facet_by=${encodeURIComponent(fieldName)}&per_page=0`;
+    const response = await fetch(url, {
+      headers: { "X-TYPESENSE-API-KEY": TYPESENSE_API_KEY },
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function createTypesense() {
   const manifestSchema: any = await fetch(
     `${IIIF_URL}meta/search/manifests.schema.json`,
   ).then((r) => r.json());
+
+  const schemaHasCollectionSlugs = Boolean(
+    manifestSchema.fields?.some(
+      (field: any) => field.name === "collectionSlugs" && field.facet,
+    ),
+  );
+  const hasCollectionFacet = schemaHasCollectionSlugs
+    ? await typesenseSupportsFacet("collectionSlugs")
+    : false;
 
   // Get all topic fields from schema
   const allTopicFields = manifestSchema.fields
@@ -84,6 +112,7 @@ export async function createTypesense() {
 
   return {
     facets: finalFacets,
+    hasCollectionFacet,
     facetConfig,
     client,
     index: TYPESENSE_COLLECTION_NAME,

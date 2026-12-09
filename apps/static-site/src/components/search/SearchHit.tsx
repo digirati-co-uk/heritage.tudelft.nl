@@ -56,7 +56,9 @@ export function SearchHit({
             <Link
               href={
                 parent["hss:slug"]
-                  ? `/${parent["hss:slug"]}`
+                  ? parent["hss:slug"] === "featured"
+                    ? "/collections"
+                    : `/${parent["hss:slug"]}`
                   : parent.id.replace(/^.*\/collections\/(.+)\/collection\.json$/, "/collections/$1")
               }
               className="px-2 py-1 text-black underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"

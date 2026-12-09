@@ -41,27 +41,20 @@ export default async function Collections(props: {
 }) {
   const { locale } = await props.params;
   setRequestLocale(locale);
-  const { collection: collectionData, meta } = await loadCollection("featured");
+  const t = await getTranslations();
+  const { collection: collectionData } = await loadCollection("featured");
 
   if (!collectionData) return null;
-
-  // https://heritage.tudelft.nl/iiif/manifests/fb59072f-be4a-4d3d-8870-41c258b2e1aa/manifest.json
 
   return (
     <div className="p-0 w-full flex flex-col items-center">
       <ServerCollectionSplashImage
-        className="min-h-[80vh] lg:min-h-[70vh] flex flex-col w-full justify-center h-full overflow-hiddenffghh"
+        className="min-h-[80vh] lg:min-h-[70vh] flex flex-col w-full justify-center h-full overflow-hidden"
         manifest="https://heritage.tudelft.nl/iiif/manifests/fb59072f-be4a-4d3d-8870-41c258b2e1aa/manifest.json"
         crop={{ x: 1169, y: 1465, w: 992, h: 598 }}
         cropMobile={{ x: 655, y: 941, w: 2715, h: 2678 }}
         canvas={0}
       >
-        <nav className="text-white m-auto w-full max-w-screen-xl px-5 py-10 lg:px-10">
-          {/*<ul className="flex gap-4">
-            <li>Collections</li>
-            <li>Some collection name</li>
-          </ul>*/}
-        </nav>
         <div className="flex-1 w-full" />
         <div className="text-white m-auto w-full max-w-screen-xl px-5 py-10 lg:px-10 lg:mb-40">
           <h1 className="text-4xl lg:text-6xl mb-4 lg:mb-8 font-bold">
@@ -92,12 +85,14 @@ export default async function Collections(props: {
                 collections={featuredCollection.items}
                 background={(featuredCollection as any).background}
               />
-              <Link
-                href={`/${featuredCollection["hss:slug"]}`}
-                className="float-right clear mt-4 text-xl font-bold underline underline-offset-4"
-              >
-                View all {featuredCollection.items.length} collections
-              </Link>
+              <div className="mt-4 flex justify-end">
+                <Link
+                  href={`/${featuredCollection["hss:slug"]}`}
+                  className="text-xl font-bold underline underline-offset-4"
+                >
+                  {t("View all collections", { count: featuredCollection.items.length })}
+                </Link>
+              </div>
             </section>
           ),
         )}

@@ -8,7 +8,7 @@ type TypesenseSearch = Awaited<ReturnType<typeof createTypesense>>;
 
 type SearchWrapperChildren =
   | React.ReactNode
-  | ((facets: string[]) => React.ReactNode);
+  | ((facets: string[], options: { hasCollectionFacet: boolean }) => React.ReactNode);
 
 export function SearchWrapper(props: {
   children: SearchWrapperChildren;
@@ -57,7 +57,7 @@ export function SearchWrapper(props: {
 
   const children =
     typeof props.children === "function"
-      ? props.children(search.facets)
+      ? props.children(search.facets, { hasCollectionFacet: search.hasCollectionFacet })
       : props.children;
 
   return (

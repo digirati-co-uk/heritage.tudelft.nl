@@ -1,14 +1,10 @@
 import { Page } from "@/components/Page";
-import { CollectionBreadcrumbs } from "@/components/iiif/CollectionBreadcrumbs";
-import { CollectionListingBox } from "@/components/iiif/CollectionListingBox";
-import { CollectionPage } from "@/components/pages/CollectionPage";
 import { CollectionPage2 } from "@/components/pages/CollectionPage2";
 import { baseURL, getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
 import { loadCollection } from "@/iiif";
 import { getValue } from "@iiif/helpers";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
-import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 export async function generateMetadata({
@@ -17,7 +13,6 @@ export async function generateMetadata({
   params: Promise<{ collection: string; locale: string }>;
 }): Promise<Metadata> {
   const { collection: collectionId, locale } = await params;
-  const t = await getTranslations();
   const slug = `collections/${collectionId}`;
   const { collection } = await loadCollection(slug);
   const defaultMeta = getDefaultMetaMdx({ params: { locale } });
@@ -31,7 +26,7 @@ export async function generateMetadata({
       fallbackLanguages: ["nl", "en"],
     }) ?? defaultMeta.description;
   const title = makeTitle([collTitle, defaultMeta.title]);
-  const url = `/collections/${collection}`;
+  const url = `/collections/${collectionId}`;
   // this page currently uses the default meta image as a 'collection image' is not available.
   return {
     metadataBase: new URL(baseURL),
@@ -71,7 +66,6 @@ export default async function Collection({
   return (
     <Page breadcrumbs={collectionData.partOf} current={collectionData.label} background={colour}>
       <CollectionPage2 collection={collectionData as any} meta={meta as any} slug={slug} />
-      {/*<CollectionPage collection={collectionData as any} meta={meta as any} slug={slug} />*/}
     </Page>
   );
 }

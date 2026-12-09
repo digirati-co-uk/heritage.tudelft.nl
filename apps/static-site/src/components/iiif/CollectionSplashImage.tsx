@@ -1,12 +1,12 @@
 "use client";
 
 import {
+  CanvasContext,
   SimpleViewerProvider,
   type SingleImageStrategy,
   useExternalManifest,
   useImage,
   useRenderingStrategy,
-  useSimpleViewer,
   useVault,
 } from "react-iiif-vault";
 import { twMerge } from "tailwind-merge";
@@ -30,20 +30,32 @@ export function CollectionSplashImage({
   children,
 }: CollectionSplashImageProps) {
   const vault = useVault();
-  const matches = useMediaQuery("(min-width: 900px)");
-  const { manifest, isLoaded } = useExternalManifest(manifestId, { noCache: true });
+  const matches = useMediaQuery("(min-width: 900px)", { initializeWithValue: false });
+  const { manifest, isLoaded } = useExternalManifest(manifestId);
   const crop = matches ? cropDesktop : cropMobile;
 
-  if (!isLoaded) {
+  if (!isLoaded || !manifest) {
     return <div className={twMerge(className, "bg-black")}>{children}</div>;
   }
 
+  const canvasId =
+    typeof canvas === "number"
+      ? manifest.items?.[canvas]?.id
+      : manifest.items?.find((item: { id: string }) => item.id === canvas)?.id ?? manifest.items?.[0]?.id;
+
   return (
     <SimpleViewerProvider vault={vault} manifest={manifestId}>
-      <BackgroundWrapper className={className} crop={crop}>
-        {/*<pre>{JSON.stringify(manifest, null, 2)}</pre>*/}
-        {children}
-      </BackgroundWrapper>
+      {canvasId ? (
+        <CanvasContext canvas={canvasId}>
+          <BackgroundWrapper className={className} crop={crop}>
+            {children}
+          </BackgroundWrapper>
+        </CanvasContext>
+      ) : (
+        <BackgroundWrapper className={className} crop={crop}>
+          {children}
+        </BackgroundWrapper>
+      )}
     </SimpleViewerProvider>
   );
 }
@@ -54,14 +66,15 @@ function BackgroundWrapper(props: {
   crop?: { x: number; y: number; w: number; h: number };
 }) {
   const [strategy] = useRenderingStrategy();
+  const service = strategy.type === "images" ? (strategy as SingleImageStrategy).image?.service : undefined;
   const image = useImage(
-    (strategy as SingleImageStrategy).image.service,
+    service,
     {
       region: props.crop,
     },
-    [strategy],
+    [service, props.crop?.x, props.crop?.y, props.crop?.w, props.crop?.h],
   );
-  const fallback = <div className={props.className}>{props.children}</div>;
+  const fallback = <div className={twMerge("bg-black", props.className)}>{props.children}</div>;
 
   if (strategy.type !== "images" || !image) {
     return fallback;

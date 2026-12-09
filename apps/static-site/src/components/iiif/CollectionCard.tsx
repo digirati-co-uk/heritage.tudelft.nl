@@ -1,13 +1,25 @@
 import { Link, getObjectSlug } from "@/i18n/navigation";
 import { getValue } from "@iiif/helpers";
 import type { Collection } from "@iiif/presentation-3";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { AutoLanguage } from "../pages/AutoLanguage";
 
-export function CollectionCard({ collection }: { collection: Collection["items"][number] }) {
+function stripHtml(text: string) {
+  return text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+export function CollectionCard({
+  collection,
+  id,
+}: { collection: Collection["items"][number]; id?: string }) {
   const t = useTranslations();
+  const locale = useLocale();
   const summary =
-    collection.metadata?.find((item) => item.label.en?.includes("Short description"))?.value ?? collection.summary;
+    collection.metadata?.find(
+      (item) =>
+        item.label?.en?.includes("Short description") ||
+        item.label?.nl?.includes("Korte beschrijving"),
+    )?.value ?? collection.summary;
   const thumbnail = collection.thumbnail?.[0];
   const service = thumbnail && "service" in thumbnail ? thumbnail.service?.[0] : undefined;
   const serviceId = service && ("id" in service ? service.id : service["@id"]);
@@ -19,8 +31,9 @@ export function CollectionCard({ collection }: { collection: Collection["items"]
 
   return (
     <Link
+      id={id}
       href={`/${getObjectSlug(collection["hss:slug"])}`}
-      aria-label={getValue(collection.label)}
+      aria-label={getValue(collection.label, { language: locale })}
       className="cut-corners group flex h-full flex-col bg-[var(--card-color)] text-black focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-black"
     >
       <div className="cut-corners relative aspect-square w-full shrink-0 bg-zinc-300">
@@ -40,7 +53,7 @@ export function CollectionCard({ collection }: { collection: Collection["items"]
         </h3>
         {summary ? (
           <p className="mt-2 text-lg leading-snug lg:text-xl">
-            <AutoLanguage>{summary}</AutoLanguage>
+            <AutoLanguage mapString={stripHtml}>{summary}</AutoLanguage>
           </p>
         ) : null}
         {collection["hss:totalItems"] !== undefined ? (

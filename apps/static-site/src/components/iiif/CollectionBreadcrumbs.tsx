@@ -16,13 +16,13 @@ export function CollectionBreadcrumbs({
   if (filtered.length === 0) return null;
 
   return (
-    <nav className={twMerge("w-full max-w-screen-xl px-5 py-5 lg:px-10", className ?? "")}>
+    <nav aria-label="Breadcrumb" className={twMerge("w-full max-w-screen-xl px-5 py-5 lg:px-10", className ?? "")}>
       <ol className="flex gap-2 items-baseline flex-wrap">
         {filtered.map((part, n) => {
           const slug = part["hss:slug"] === "featured" ? "/collections" : `/${part["hss:slug"]}`;
           return (
             <li key={part.id} className={twMerge("text-nowrap", n === 0 ? "text-3xl" : "", "flex items-center gap-2")}>
-              {n > 0 && n < filtered.length && <span>→</span>}
+              {n > 0 && n < filtered.length && <span aria-hidden="true">→</span>}
               <Link href={slug} className="hover:underline">
                 <AutoLanguage>{part.label}</AutoLanguage>
               </Link>
@@ -30,10 +30,10 @@ export function CollectionBreadcrumbs({
           );
         })}
         {current && (
-          <span className="flex items-center gap-2">
-            <span>→</span>
+          <li aria-current="page" className="flex items-center gap-2">
+            <span aria-hidden="true">→</span>
             <AutoLanguage>{current}</AutoLanguage>
-          </span>
+          </li>
         )}
       </ol>
     </nav>
