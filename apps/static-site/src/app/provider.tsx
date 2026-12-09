@@ -17,10 +17,12 @@ export function Provider({ children }: any) {
   );
 }
 
-export function ManifestLoaderInner(props: { manifest: any; children: any }) {
+type ManifestLoaderProps = { manifest: any; children: React.ReactNode; startCanvas?: string };
+
+export function ManifestLoaderInner(props: ManifestLoaderProps) {
   const searchParams = useSearchParams();
   const canvasIdEnc = searchParams.get("canvasId");
-  const canvasId = canvasIdEnc ? atob(canvasIdEnc) : undefined;
+  const canvasId = props.startCanvas ?? (canvasIdEnc ? atob(canvasIdEnc) : undefined);
 
   if (props.manifest?.id && !vault.requestStatus(props.manifest.id)) {
     vault.loadSync(
@@ -40,12 +42,10 @@ export function ManifestLoaderInner(props: { manifest: any; children: any }) {
   );
 }
 
-export function ManifestLoader(props: { manifest: any; children: any }) {
+export function ManifestLoader(props: ManifestLoaderProps) {
   return (
     <Suspense>
-      <ManifestLoaderInner manifest={props.manifest}>
-        {props.children}
-      </ManifestLoaderInner>
+      <ManifestLoaderInner {...props} />
     </Suspense>
   );
 }
