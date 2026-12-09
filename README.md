@@ -32,19 +32,19 @@ Source code for the special collections and academic heritage website of Delft U
     pnpm run build
     ```
 
-    The IIIF pipeline and the website build separately. Every build
-    script that runs can be found in `apps/iiif/scripts`; `builtInScripts: false` disables HSS defaults.
-    Edit the global and store-specific `run` lists in `apps/iiif/.iiifrc-base.yml`.
+    The IIIF pipeline and the website build separately. Delft-owned build
+    scripts live in `apps/iiif/scripts`, and `builtInScripts` in
+    `apps/iiif/.iiifrc-base.yml` explicitly lists the HSS built-in finalizers
+    that are enabled (`collection-item-order`, `collection-thumbnail`,
+    `featured-part-of`). Edit the global and store-specific `run` lists in
+    `apps/iiif/.iiifrc-base.yml`.
 
-    During this migration the IIIF app links to `../headless-static-site`. Install and
-    build that sibling repository first (`pnpm install && pnpm build` there).
-    Then build the IIIF output with:
+    Build and test the IIIF output with:
 
     ```sh
     pnpm --filter @repo/iiif run build
     pnpm --filter @repo/iiif test
     pnpm --filter @repo/iiif verify
-    pnpm --filter static-site exec node --test tests/iiif.test.mjs
     ```
 
     To start the development server run:

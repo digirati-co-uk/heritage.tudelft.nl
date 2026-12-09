@@ -1,12 +1,15 @@
 server:
   url: http://localhost:3000/iiif
 
-builtInScripts: true
+builtInScripts:
+  - collection-item-order
+  - collection-thumbnail
+  - featured-part-of
 output:
   # Preserve shared topic URLs for Delft's spelling and punctuation variants.
   topicSlugCollisions: merge
 
-# Every step is owned by Delft in ./scripts.
+# Project steps live in ./scripts; selected HSS finalizers are enabled via builtInScripts above.
 run:
   - extract-runtime-hints
   - flat-manifests
@@ -24,10 +27,9 @@ run:
   - delft-image-source
   - extract-search-record
   - delft-test-extract-schema
-  - extract-collection-thumbnail
-  - featured-part-of
   - collection-item-order
   - collection-thumbnail
+  - featured-part-of
 search:
   indexNames: ["manifests"]
   defaultIndex: manifests

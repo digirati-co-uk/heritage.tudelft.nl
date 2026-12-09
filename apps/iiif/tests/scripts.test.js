@@ -9,18 +9,38 @@ for (const file of await readdir(new URL("../scripts/", import.meta.url))) {
 const registry = globalThis.__hss;
 const steps = Object.values(registry).flat();
 
-test("every configured step belongs to Delft, with no duplicate IDs", () => {
-  assert.equal(builtInScripts, false);
+test("every configured step belongs to Delft or explicit builtInScripts, with valid ordering", () => {
+  assert.ok(Array.isArray(builtInScripts), "builtInScripts should be an explicit allowlist");
+  assert.deepEqual(builtInScripts, [
+    "collection-item-order",
+    "collection-thumbnail",
+    "featured-part-of",
+  ]);
   assert.equal(new Set(steps.map((step) => step.id)).size, steps.length);
+  const builtInSet = new Set(builtInScripts);
+  for (const step of steps) {
+    assert.ok(
+      !builtInSet.has(step.id),
+      `Local script duplicates enabled built-in: ${step.id}`,
+    );
+  }
   for (const id of [
     ...run,
     ...Object.values(stores).flatMap((store) => store.run || []),
   ]) {
     assert.ok(
-      steps.find((step) => step.id === id),
-      `Missing local script: ${id}`,
+      steps.find((step) => step.id === id) || builtInSet.has(id),
+      `Missing local or built-in script: ${id}`,
     );
   }
+  const orderIdx = run.indexOf("collection-item-order");
+  const thumbIdx = run.indexOf("collection-thumbnail");
+  const partOfIdx = run.indexOf("featured-part-of");
+  assert.ok(orderIdx !== -1 && thumbIdx !== -1 && partOfIdx !== -1);
+  assert.ok(
+    orderIdx < thumbIdx && thumbIdx < partOfIdx,
+    "Finalizers must run in order: collection-item-order -> collection-thumbnail -> featured-part-of",
+  );
 });
 
 test("search and related-object extraction handle absent metadata", async () => {

@@ -41,6 +41,9 @@ test("cold IIIF build emits thumbnails, sidecars, runtime hints and search schem
       join(cwd, ".iiifrc.yml"),
       JSON.stringify({
         ...config,
+        collections: {
+          index: config.collections?.index,
+        },
         server: { url: "https://example.org/iiif" },
         stores: {
           local: {
