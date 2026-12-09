@@ -33,29 +33,43 @@ const searchConfiguration: TypesenseInstantsearchAdapterOptions = {
   additionalSearchParameters: {},
 };
 
+const facetSupportCache = new Map<string, Promise<boolean>>();
+
 // Temporary live-schema probe so initial deploys don't break `/search` before
 // Typesense `production-manifests` is recreated with `collectionSlugs`.
 // TODO: remove once production Typesense schema includes `collectionSlugs`.
-async function typesenseSupportsFacet(fieldName: string): Promise<boolean> {
-  const node = typesenseServerConfig.nodes[0];
-  if (!node) return false;
-  try {
-    const url = `${node.protocol}://${node.host}:${node.port}/collections/${encodeURIComponent(
-      TYPESENSE_COLLECTION_NAME,
-    )}/documents/search?q=*&facet_by=${encodeURIComponent(fieldName)}&per_page=0`;
-    const response = await fetch(url, {
-      headers: { "X-TYPESENSE-API-KEY": TYPESENSE_API_KEY },
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
+function typesenseSupportsFacet(fieldName: string): Promise<boolean> {
+  const cached = facetSupportCache.get(fieldName);
+  if (cached) return cached;
+
+  const probe = (async () => {
+    const node = typesenseServerConfig.nodes[0];
+    if (!node) return false;
+    try {
+      const url = `${node.protocol}://${node.host}:${node.port}/collections/${encodeURIComponent(
+        TYPESENSE_COLLECTION_NAME,
+      )}/documents/search?q=*&facet_by=${encodeURIComponent(fieldName)}&per_page=0`;
+      const response = await fetch(url, {
+        headers: { "X-TYPESENSE-API-KEY": TYPESENSE_API_KEY },
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  })();
+
+  facetSupportCache.set(fieldName, probe);
+  return probe;
 }
 
 export async function createTypesense() {
-  const manifestSchema: any = await fetch(
+  const schemaResp = await fetch(
     `${IIIF_URL}meta/search/manifests.schema.json`,
-  ).then((r) => r.json());
+  );
+  if (!schemaResp.ok) {
+    throw new Error(`Failed to load search schema (${schemaResp.status})`);
+  }
+  const manifestSchema: any = await schemaResp.json();
 
   const schemaHasCollectionSlugs = Boolean(
     manifestSchema.fields?.some(

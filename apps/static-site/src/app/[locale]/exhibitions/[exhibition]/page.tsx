@@ -22,12 +22,12 @@ export async function generateMetadata({
   const defaultMeta = getDefaultMetaMdx({ params: { locale } });
   const manifestSlug = `manifests/${exhibition}`;
   const meta = await loadManifestMeta(manifestSlug);
-  const exTitle = getValue(meta.intlLabel, {
+  const exTitle = getValue(meta?.intlLabel, {
     language: locale,
     fallbackLanguages: ["nl", "en"],
   });
   const description =
-    getValue(meta.intlSummary, {
+    getValue(meta?.intlSummary, {
       language: locale,
       fallbackLanguages: ["nl", "en"],
     }) ?? defaultMeta.description;
@@ -45,9 +45,9 @@ export async function generateMetadata({
       url: url,
       images: [
         {
-          url: meta.thumbnail?.id ?? defaultMeta.image ?? "",
-          width: meta.thumbnail ? meta.thumbnail.width : defaultMeta.imageWidth,
-          height: meta.thumbnail ? meta.thumbnail.height : defaultMeta.imageHeight,
+          url: meta?.thumbnail?.id ?? defaultMeta.image ?? "",
+          width: meta?.thumbnail ? meta.thumbnail.width : defaultMeta.imageWidth,
+          height: meta?.thumbnail ? meta.thumbnail.height : defaultMeta.imageHeight,
         },
       ],
     },

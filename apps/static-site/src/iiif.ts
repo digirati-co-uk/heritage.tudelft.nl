@@ -37,16 +37,25 @@ export const loadCollection = cache(async function loadCollection(
 });
 
 export async function loadCollectionMeta(slug: string) {
-  const resp = await fetch(`${IIIF_URL}${slug}/meta.json`);
-
-  if (resp.ok) {
-    const json = await resp.json();
-    return json;
+  try {
+    const resp = await fetch(`${IIIF_URL}${slug}/meta.json`, fetchOptions);
+    if (resp.ok) {
+      return await resp.json();
+    }
+    return null;
+  } catch {
+    return null;
   }
 }
 
 export const loadMeta = cache(async function loadMeta(name: string) {
-  return fetch(`${IIIF_URL}meta/${name}`, fetchOptions).then((r) => r.json());
+  try {
+    const r = await fetch(`${IIIF_URL}meta/${name}`, fetchOptions);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch {
+    return null;
+  }
 });
 
 export async function loadManifest(slug: string) {
@@ -69,22 +78,29 @@ export async function loadManifest(slug: string) {
 }
 
 export async function loadManifestMeta(slug: string) {
-  const resp = await fetch(`${IIIF_URL}${slug}/meta.json`, fetchOptions);
-  if (resp.ok) {
-    return resp.json();
+  try {
+    const resp = await fetch(`${IIIF_URL}${slug}/meta.json`, fetchOptions);
+    if (resp.ok) {
+      return await resp.json();
+    }
+    return null;
+  } catch {
+    return null;
   }
-
-  return null;
 }
 
-export const getRelatedObjects = cache(() =>
-  fetch(`${IIIF_URL}meta/related-objects.json`, fetchOptions).then((r) =>
-    r.json(),
-  ),
-);
+export const getRelatedObjects = cache(async () => {
+  try {
+    const r = await fetch(`${IIIF_URL}meta/related-objects.json`, fetchOptions);
+    if (!r.ok) return {};
+    return await r.json();
+  } catch {
+    return {};
+  }
+});
 
 export const getImageServiceLinks = cache(
-  (): Promise<{
+  async (): Promise<{
     [slug: string]: [
       {
         slug: string;
@@ -93,5 +109,13 @@ export const getImageServiceLinks = cache(
         targetCanvasId: string;
       },
     ];
-  }> => fetch(`${IIIF_URL}meta/image-service-links.json`).then((r) => r.json()),
+  }> => {
+    try {
+      const r = await fetch(`${IIIF_URL}meta/image-service-links.json`, fetchOptions);
+      if (!r.ok) return {};
+      return await r.json();
+    } catch {
+      return {};
+    }
+  },
 );

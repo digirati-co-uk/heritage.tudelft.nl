@@ -5,7 +5,7 @@ export { IIIF_URL } from "./iiif";
 import { IIIF_URL } from "./iiif";
 
 export const getImageServiceLinks = cache(
-  (): Promise<{
+  async (): Promise<{
     [slug: string]: [
       {
         slug: string;
@@ -14,5 +14,13 @@ export const getImageServiceLinks = cache(
         targetCanvasId: string;
       },
     ];
-  }> => fetch(`${IIIF_URL}meta/image-service-links.json`).then((r) => r.json()),
+  }> => {
+    try {
+      const r = await fetch(`${IIIF_URL}meta/image-service-links.json`);
+      if (!r.ok) return {};
+      return await r.json();
+    } catch {
+      return {};
+    }
+  },
 );
