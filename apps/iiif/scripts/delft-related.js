@@ -1,16 +1,10 @@
 import { extract } from 'iiif-hss';
-import { join } from 'node:path';
-import { writeFile } from 'node:fs/promises';
 
 extract({
     id: 'delft-related',
     name: 'Delft related',
     types: ['Manifest'],
     async collect(temp, api) {
-        // We will save the results here later.
-        // Lets save the raw to disk for now.
-        const relatedMap = join(api.build.filesDir, "meta", "related-objects.json");
-
         const newRelations = {};
         const identifierMap = {};
         const entries = Object.entries(temp);
@@ -33,9 +27,7 @@ extract({
             }
         }
 
-        // Write to disk.
-        await writeFile(relatedMap, JSON.stringify(newRelations, null, 2));
-
+        await api.build.metaFiles.saveJson("related-objects.json", newRelations);
     },
 }, async (_, api, config) => {
     const resource = api.resource;

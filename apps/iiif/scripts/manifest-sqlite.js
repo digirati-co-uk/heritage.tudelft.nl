@@ -1,6 +1,7 @@
 // Delft-owned build step, migrated from iiif-hss.
 import { enrich } from "iiif-hss";
-import { mkdir } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import slug from "slug";
 import { open } from "sqlite";
@@ -11,10 +12,8 @@ export const manifestSqlite = {
   id: "manifest-sqlite",
   types: ["Manifest"],
   configure: async (api, config = {}) => {
-    await mkdir(join(api.build.filesDir, "meta"), { recursive: true });
-    const dbFile = join(api.build.filesDir, "meta", "manifests.db");
     const db = await open({
-      filename: dbFile,
+      filename: ":memory:",
       driver: sqlite3.Database,
     });
     await db.exec(`
@@ -113,6 +112,18 @@ export const manifestSqlite = {
       }
     }
     return {};
+  },
+  collect: async (_, api, config) => {
+    if (!api.build.options.emit) return;
+
+    const directory = await mkdtemp(join(tmpdir(), "delft-manifests-"));
+    const filename = join(directory, "manifests.db");
+    try {
+      await config.db.run("VACUUM INTO ?", filename);
+      await api.build.metaFiles.writeFile("manifests.db", await readFile(filename));
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   },
   close: async (config) => {
     await config.db.close();

@@ -1,6 +1,4 @@
 import { extract } from "iiif-hss";
-import { join } from "node:path";
-import { writeFile } from "node:fs/promises";
 
 extract(
   {
@@ -12,9 +10,7 @@ extract(
     },
 
     collect: async (temp, api) => {
-      const collectionSources = join(api.build.filesDir, "meta", "collection-source.json");
-
-      await writeFile(collectionSources, JSON.stringify(temp, null, 2));
+      await api.build.metaFiles.saveJson("collection-source.json", temp);
     },
   },
   async (_, api) => {

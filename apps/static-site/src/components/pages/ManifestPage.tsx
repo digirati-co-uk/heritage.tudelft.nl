@@ -7,11 +7,11 @@ import { normaliseContentState, parseContentState, validateContentState } from "
 import { getValue } from "@iiif/helpers/i18n";
 import type { InternationalString, Manifest } from "@iiif/presentation-3";
 import type { Publication } from "contentlayer/generated";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AtlasStoreProvider, CanvasPanel, useSimpleViewer } from "react-iiif-vault";
 import { Box } from "../blocks/Box";
-import { DownloadImage } from "../iiif/DownloadImage";
 import { ObjectMetadata } from "../iiif/ObjectMetadata";
 import { ObjectThumbnails } from "../iiif/ObjectThumbnails";
 import { RangeNavigation } from "../iiif/RangeNavigation";
@@ -65,6 +65,12 @@ interface ManifestPageProps {
 
 const runtimeOptions = { maxOverZoom: 2 };
 
+// Download links depend on the browser's active canvas and image service.
+const DownloadImage = dynamic(
+  () => import("../iiif/DownloadImage").then((module) => module.DownloadImage),
+  { ssr: false },
+);
+
 export function ManifestPage({
   related,
   manifest,
@@ -76,6 +82,7 @@ export function ManifestPage({
 }: ManifestPageProps) {
   const context = useSimpleViewer();
   const { currentSequenceIndex, setCurrentCanvasId, setCurrentCanvasIndex } = context;
+  const viewerName = useId();
   const previousSeqIndex = useRef(currentSequenceIndex);
   const atlas = useRef<Preset | null>(null);
   const stateRegion = useRef<ZoomRegion | null>(null);
@@ -170,6 +177,7 @@ export function ManifestPage({
         ) : null}
         <div className="relative h-[500px] lg:h-[800px] max-h-[60%] lg:max-h-[70%] -mx-5 md:mx-0">
           <CanvasPanel.Viewer
+            name={viewerName}
             onCreated={(preset) => {
               atlas.current = preset;
               if (stateRegion.current) {

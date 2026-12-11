@@ -1,5 +1,3 @@
-import { writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { extract } from "iiif-hss";
 import { getManifestImageServices } from "iiif-hss/library";
 
@@ -18,11 +16,6 @@ extract(
       // https://dlc.services/iiif-img/v3/7/6/26266921-71ad-4692-aa85-3257b2d5d036
       // /manifests/dlcs/lib-tresor/trt-784.json
 
-      // Create a file containing the reverse mapping.
-      const imageServicesRaw = join(api.build.filesDir, "meta", "image-services-raw.json");
-      const imageServices = join(api.build.filesDir, "meta", "image-services.json");
-      const imageServiceLinks = join(api.build.filesDir, "meta", "image-service-links.json");
-      // Write to disk.
       // This will be a Record<string, string[]> where the key is the Manifest Slug and the value is an array of image service IDs.
       // We first need to flip this around to be a reverse mapping. Only one manifest per image service.
       const reverseMapping = {};
@@ -51,8 +44,8 @@ extract(
         }
       }
 
+      const linkMapping = {};
       if (links.length) {
-        const linkMapping = {};
         for (const link of links) {
           const manifests = reverseMapping[link];
           for (const ctx of manifests) {
@@ -83,12 +76,11 @@ extract(
             }
           }
         }
-
-        await writeFile(imageServiceLinks, JSON.stringify(linkMapping, null, 2));
       }
 
-      await writeFile(imageServices, JSON.stringify(reverseMapping, null, 2));
-      await writeFile(imageServicesRaw, JSON.stringify(temp, null, 2));
+      await api.build.metaFiles.saveJson("image-service-links.json", linkMapping);
+      await api.build.metaFiles.saveJson("image-services.json", reverseMapping);
+      await api.build.metaFiles.saveJson("image-services-raw.json", temp);
     },
   },
   async (resource) => {

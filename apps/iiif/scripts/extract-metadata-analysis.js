@@ -1,7 +1,5 @@
 // Delft-owned build step, migrated from iiif-hss.
 import { extract } from "iiif-hss";
-import fs from "node:fs";
-import { join } from "node:path";
 import { getSingleLabel } from "../helpers/get-single-label.js";
 export const extractMetadataAnalysis = {
   id: "metadata-analysis",
@@ -84,13 +82,7 @@ export const extractMetadataAnalysis = {
         }
       }
     }
-    await fs.promises.mkdir(join(api.build.filesDir, "meta"), {
-      recursive: true,
-    });
-    await fs.promises.writeFile(
-      join(api.build.filesDir, "meta", "metadata-analysis.json"),
-      JSON.stringify(analysisFile, null, 2),
-    );
+    await api.build.metaFiles.saveJson("metadata-analysis.json", analysisFile);
   },
   handler: async (resource, api, config) => {
     const { language = "en", translate = true } = config || {};

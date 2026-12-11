@@ -39,6 +39,11 @@ Source code for the special collections and academic heritage website of Delft U
     `featured-part-of`). Edit the global and store-specific `run` lists in
     `apps/iiif/.iiifrc-base.yml`.
 
+    When switching from the older HSS preview, move any existing
+    `apps/iiif/.iiif/cache` and `apps/iiif/.iiif/dev/cache` directories aside
+    once. This refreshes the cached labels and removes legacy metadata copies
+    that would collide with build-managed output.
+
     Build and test the IIIF output with:
 
     ```sh
