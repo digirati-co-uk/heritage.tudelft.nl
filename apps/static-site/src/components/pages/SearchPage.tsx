@@ -42,6 +42,7 @@ function FullSearch({
   const { refine } = useSearchBox();
   const { indexUiState } = useInstantSearch();
   const query = indexUiState.query ?? "";
+  const [submittedQuery, setSubmittedQuery] = useState<string>();
   const [draft, setDraft] = useState(query);
   useEffect(() => setDraft(query), [query]);
 
@@ -55,7 +56,16 @@ function FullSearch({
   return (
     <>
       <div className="flex border border-black/30 bg-white">
-        <SearchInput value={draft} onChange={changeQuery} onSearch={() => changeQuery(draft.trim())} />
+        <SearchInput
+          value={draft}
+          onChange={changeQuery}
+          onCancelFocus={() => setSubmittedQuery(undefined)}
+          onSearch={() => {
+            const submitted = draft.trim();
+            changeQuery(submitted);
+            setSubmittedQuery(submitted);
+          }}
+        />
         <button
           type="button"
           className={`${searchButton} border-s border-black/20 md:hidden`}
@@ -79,7 +89,7 @@ function FullSearch({
           <div className="border-b border-black/15 bg-white px-3 py-2 empty:hidden">
             <SearchSelection fields={fields} tree={tree} />
           </div>
-          <SearchResults tree={tree} />
+          <SearchResults tree={tree} submittedQuery={submittedQuery} />
         </section>
       </div>
     </>

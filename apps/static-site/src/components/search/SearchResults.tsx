@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useEffect, useRef } from "react";
 import { Pagination, useHits, useInstantSearch } from "react-instantsearch";
 import type { useCollectionTree } from "./CollectionFacet";
 import { SearchHit, type SearchRecord } from "./SearchHit";
@@ -8,18 +9,34 @@ import { SearchHit, type SearchRecord } from "./SearchHit";
 export function SearchResults({
   tree,
   compact = false,
+  submittedQuery,
 }: {
   tree: ReturnType<typeof useCollectionTree>;
   compact?: boolean;
+  submittedQuery?: string;
 }) {
   const t = useTranslations();
   const { items, results } = useHits<SearchRecord>();
   const { status } = useInstantSearch();
   const loading = !results || results.__isArtificial || status === "loading" || status === "stalled";
 
+  const firstHit = useRef<HTMLAnchorElement>(null);
+  const message = useRef<HTMLOutputElement>(null);
+  const error = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    // Live results may still belong to the previous, debounced query.
+    if (submittedQuery === undefined) return;
+    if (status === "error") {
+      error.current?.focus();
+    } else if (!loading && results?.query === submittedQuery) {
+      (firstHit.current ?? message.current)?.focus();
+    }
+  }, [submittedQuery, loading, results, status]);
+
   return (
     <>
-      <output className="block px-3 py-2 sm:px-5">
+      <output ref={message} tabIndex={-1} className="block px-3 py-2 focus:outline-2 focus:-outline-offset-2 sm:px-5">
         {status !== "error" &&
           (loading
             ? t("Searching collections")
@@ -28,15 +45,20 @@ export function SearchResults({
               : t("No results found"))}
       </output>
       {status === "error" ? (
-        <p className="px-3 py-4 text-red-800" role="alert">
+        <p ref={error} tabIndex={-1} className="px-3 py-4 text-red-800" role="alert">
           {t("Search unavailable")}
         </p>
       ) : (
         <div aria-busy={loading}>
           <ul className="divide-y divide-black/15">
-            {items.map((hit) => (
+            {items.map((hit, index) => (
               <li key={hit.objectID}>
-                <SearchHit hit={hit} collections={tree.bySlug} compact={compact} />
+                <SearchHit
+                  titleRef={index === 0 ? firstHit : undefined}
+                  hit={hit}
+                  collections={tree.bySlug}
+                  compact={compact}
+                />
               </li>
             ))}
           </ul>

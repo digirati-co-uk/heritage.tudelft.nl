@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation";
 import type { SearchFields } from "@/search";
 import type { Collection } from "@iiif/presentation-3";
 import { useTranslations } from "next-intl";
-import { type CSSProperties, type Ref, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { FocusScope, useModalOverlay } from "react-aria";
 import { useInstantSearch, useSearchBox } from "react-instantsearch";
 import { useCollectionTree } from "./CollectionFacet";
@@ -38,6 +38,7 @@ export function PortableSearch(props: PortableSearchProps) {
 function PortableSearchBar({ featured, collection, slug, docked = false }: PortableSearchProps) {
   const t = useTranslations();
   const [query, setQuery] = useState("");
+  const [submittedQuery, setSubmittedQuery] = useState<string>();
   const [view, setView] = useState<View | null>(null);
   const [activated, setActivated] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -61,11 +62,13 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
   const tree = useCollectionTree(featured, collection, slug);
   const scope = slug ?? collection?.["hss:slug"];
 
-  const mobilePanel = isMobile && view !== null;
+  const panelOpen = view !== null;
+  const mobilePanel = isMobile && panelOpen;
   const collapsedOnDesktop = pastAnchor && !expanded && !view;
   const compact = !expanded && !view;
 
   function close() {
+    setSubmittedQuery(undefined);
     setView(null);
     setExpanded(false);
     requestAnimationFrame(() => {
@@ -78,9 +81,9 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
   }
 
   const { modalProps } = useModalOverlay(
-    {},
+    { isDismissable: !isMobile },
     {
-      isOpen: mobilePanel,
+      isOpen: panelOpen,
       point: null,
       setPoint() {},
       close,
@@ -106,8 +109,6 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
     observer.observe(element);
     return () => observer.disconnect();
   }, [docked]);
-
-  const panelOpen = view !== null;
 
   useEffect(() => {
     if (!panelOpen || isMobile) return;
@@ -135,6 +136,7 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
   }, [panelOpen, isMobile, pastAnchor]);
 
   function open(next: View) {
+    if (!view) lastTrigger.current = next;
     setActivated(true);
     setView(next);
   }
@@ -151,23 +153,23 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
   }
 
   function toggleFilters() {
-    lastTrigger.current = "filters";
     open(view === "filters" ? "results" : "filters");
-    if (isMobile && !view) requestAnimationFrame(() => closeButton.current?.focus({ preventScroll: true }));
+    if (!view) requestAnimationFrame(() => closeButton.current?.focus({ preventScroll: true }));
   }
 
   return (
     <div ref={anchor} className={docked ? undefined : "min-h-12 w-full"}>
-      <FocusScope contain={mobilePanel}>
+      <FocusScope contain={panelOpen}>
         <div
           {...modalProps}
           ref={root}
-          role={mobilePanel ? "dialog" : undefined}
-          aria-modal={mobilePanel || undefined}
-          aria-label={mobilePanel ? t("Search in collections") : undefined}
+          role={panelOpen ? "dialog" : undefined}
+          aria-modal={panelOpen || undefined}
+          aria-label={panelOpen ? t("Search in collections") : undefined}
           onKeyDown={(event) => {
-            if (mobilePanel) modalProps.onKeyDown?.(event);
-            else if (event.key === "Escape" && (view || expanded)) {
+            if (event.nativeEvent.isComposing) return;
+            if (panelOpen) modalProps.onKeyDown?.(event);
+            else if (event.key === "Escape" && expanded) {
               event.preventDefault();
               close();
             }
@@ -182,9 +184,18 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
         >
           <div
             id={panelId}
-            className={`min-h-0 flex-col overflow-hidden bg-gray-200 text-black md:absolute md:inset-x-0 md:border md:border-black/30 md:shadow-xl ${position.below ? "md:top-full" : "md:bottom-full"} ${mobilePanel ? "flex flex-1" : view ? "flex" : "hidden"}`}
+            className={`relative min-h-0 flex-col overflow-hidden [&>output]:pr-14 [&>p]:pr-14 bg-gray-200 text-black md:absolute md:inset-x-0 md:border md:border-black/30 md:shadow-xl ${position.below ? "md:top-full" : "md:bottom-full"} ${mobilePanel ? "flex flex-1" : view ? "flex" : "hidden"}`}
             style={{ "--portable-search-height": `${position.height}px` } as CSSProperties}
           >
+            <button
+              ref={closeButton}
+              type="button"
+              className={`${searchButton} absolute top-1 right-1.5 z-10 bg-white`}
+              onClick={close}
+              aria-label={t("Close")}
+            >
+              <SearchIcon name="close" />
+            </button>
             {activated && (
               <SearchWrapper
                 randomizeEmpty={false}
@@ -193,12 +204,11 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
                 {(topics, { fields }) => (
                   <PortablePanel
                     query={query}
+                    submittedQuery={submittedQuery}
                     fields={fields}
                     topics={topics}
                     tree={tree}
                     view={view}
-                    close={close}
-                    closeButton={closeButton}
                   />
                 )}
               </SearchWrapper>
@@ -224,7 +234,13 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
               className={collapsedOnDesktop ? "hidden" : compact ? "hidden md:flex" : ""}
               value={query}
               onChange={changeQuery}
-              onSearch={() => open(isMobile ? "results" : (view ?? "results"))}
+              onCancelFocus={() => setSubmittedQuery(undefined)}
+              onSearch={() => {
+                const submitted = query.trim();
+                setQuery(submitted);
+                setSubmittedQuery(submitted);
+                open(isMobile ? "results" : (view ?? "results"));
+              }}
             />
             <button
               ref={filtersTrigger}
@@ -246,20 +262,18 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
 
 function PortablePanel({
   query,
+  submittedQuery,
   fields,
   topics,
   tree,
   view,
-  close,
-  closeButton,
 }: {
   query: string;
+  submittedQuery?: string;
   fields: SearchFields;
   topics: string[];
   tree: ReturnType<typeof useCollectionTree>;
   view: View | null;
-  close: () => void;
-  closeButton: Ref<HTMLButtonElement>;
 }) {
   const t = useTranslations();
   const { query: searchQuery, refine } = useSearchBox();
@@ -279,7 +293,7 @@ function PortablePanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col md:max-h-[min(38rem,var(--portable-search-height))]">
-      <div className="flex shrink-0 items-start justify-end gap-1 border-b border-black/20 bg-white px-1.5 py-1">
+      <div className="flex shrink-0 items-start justify-end gap-1 border-b border-black/20 bg-white pl-1.5 pr-14 py-1">
         <div className="mr-auto max-h-28 min-w-0 overflow-auto p-0.5 empty:hidden">
           <SearchSelection fields={fields} tree={tree} />
         </div>
@@ -292,9 +306,6 @@ function PortablePanel({
         >
           <SearchIcon name="external" className="size-5" />
         </Link>
-        <button ref={closeButton} type="button" className={searchButton} onClick={close} aria-label={t("Close")}>
-          <SearchIcon name="close" />
-        </button>
       </div>
       <div
         className={`grid min-h-0 flex-1 ${view === "filters" ? "md:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]" : ""}`}
@@ -304,7 +315,7 @@ function PortablePanel({
           aria-label={t("Search results")}
           className={`min-w-0 overflow-auto overscroll-contain ${view === "filters" ? "hidden md:block" : ""}`}
         >
-          <SearchResults tree={tree} compact />
+          <SearchResults tree={tree} compact submittedQuery={submittedQuery} />
         </section>
         <aside
           aria-label={t("Search filters")}

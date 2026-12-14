@@ -1,7 +1,8 @@
 import { Link } from "@/i18n/navigation";
-import type { Collection, InternationalString } from "@iiif/presentation-3";
 import { getValue } from "@iiif/helpers";
+import type { Collection, InternationalString } from "@iiif/presentation-3";
 import { useLocale, useTranslations } from "next-intl";
+import type { Ref } from "react";
 import { Highlight, Snippet, type useHits } from "react-instantsearch";
 import { AutoLanguage } from "../pages/AutoLanguage";
 import type { CollectionNode } from "./CollectionFacet";
@@ -31,10 +32,12 @@ export function SearchHit({
   hit,
   collections,
   compact = false,
+  titleRef,
 }: {
   hit: Hit;
   collections: ReadonlyMap<string, CollectionNode>;
   compact?: boolean;
+  titleRef?: Ref<HTMLAnchorElement>;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -76,7 +79,11 @@ export function SearchHit({
         <h3
           className={`mt-1 break-words font-medium leading-tight ${compact ? "text-base md:text-lg" : "text-lg sm:text-2xl"}`}
         >
-          <Link href={url} className="underline-offset-2 hover:underline focus-visible:underline">
+          <Link
+            ref={titleRef}
+            href={url}
+            className="scroll-mt-24 underline-offset-2 hover:underline focus:underline focus:outline-2 focus:outline-offset-2 focus:outline-[#1d1f71]"
+          >
             {title === hit.label && hit._highlightResult?.label ? <Highlight attribute="label" hit={hit} /> : title}
           </Link>
         </h3>

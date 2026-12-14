@@ -29,6 +29,7 @@ export function SearchInput({
   value,
   onChange,
   onSearch,
+  onCancelFocus,
   inputRef,
   children,
   className,
@@ -36,6 +37,7 @@ export function SearchInput({
   value: string;
   onChange: (query: string) => void;
   onSearch: () => void;
+  onCancelFocus: () => void;
   inputRef?: Ref<HTMLInputElement>;
   children?: ReactNode;
   className?: string;
@@ -45,8 +47,11 @@ export function SearchInput({
     <form
       aria-label={t("Search")}
       className={twMerge("flex min-w-0 flex-1 items-stretch bg-white text-black", className)}
+      onBlur={onCancelFocus}
       onSubmit={(event) => {
         event.preventDefault();
+        // Safari does not always focus a clicked submit button.
+        event.currentTarget.querySelector("input")?.focus({ preventScroll: true });
         onSearch();
       }}
     >
@@ -56,7 +61,10 @@ export function SearchInput({
         aria-label={t("Search")}
         placeholder={t("Search heritage placeholder")}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          onCancelFocus();
+          onChange(event.target.value);
+        }}
         className="min-w-0 flex-1 appearance-none bg-white px-3 text-base placeholder:text-gray-600 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-[#1d1f71] [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
@@ -64,7 +72,11 @@ export function SearchInput({
           type="button"
           className={searchButton}
           aria-label={t("Clear search query")}
-          onClick={() => onChange("")}
+          onClick={(event) => {
+            onCancelFocus();
+            onChange("");
+            event.currentTarget.form?.querySelector("input")?.focus({ preventScroll: true });
+          }}
         >
           <SearchIcon name="close" className="size-4" />
         </button>
