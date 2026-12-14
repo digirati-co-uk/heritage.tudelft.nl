@@ -89,6 +89,8 @@ export async function createTypesense({ randomizeEmpty = true } = {}) {
     additionalSearchParameters: {
       query_by: ["label", "summary", "type", "plaintext", "collections", ...facets].join(","),
       highlight_fields: "label,summary,plaintext",
+      // Keep short descriptions and scientific formulae together around a match.
+      highlight_affix_num_tokens: 16,
       highlight_start_tag: "<mark>",
       highlight_end_tag: "</mark>",
       per_page: 20,
