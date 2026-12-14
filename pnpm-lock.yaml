@@ -222,8 +222,8 @@ importers:
         specifier: 19.2.2
         version: 19.2.2(@types/react@19.2.2)
       exhibition-viewer:
-        specifier: file:vendor/exhibition-viewer-7f3ddd2.tgz
-        version: file:apps/static-site/vendor/exhibition-viewer-7f3ddd2.tgz(react-reconciler@0.33.0(react@19.2.2))(typescript@5.9.3)
+        specifier: https://pkg.pr.new/digirati-co-uk/exhibition-viewer/exhibition-viewer@7f3ddd2
+        version: https://pkg.pr.new/digirati-co-uk/exhibition-viewer/exhibition-viewer@7f3ddd2(react-reconciler@0.33.0(react@19.2.2))(typescript@5.9.3)
       iiif-browser:
         specifier: 2.4.0
         version: 2.4.0(@mdxeditor/editor@3.55.0(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.2.2(@types/react@19.2.2))(@types/react@19.2.2)(react-dom@19.2.2(react@19.2.2))(react@19.2.2)(supports-color@7.2.0)(yjs@13.6.33))(@types/react@19.2.2)(lexical@0.35.0)(react-reconciler@0.33.0(react@19.2.2))
@@ -3738,8 +3738,8 @@ packages:
     resolution: {integrity: sha512-VyhnebXciFV2DESc+p6B+y0LjSm0krU4OgJN44qFAhBY0TJ+1V61tYD2+wHusZ6F9n5K+vl8k0sTy7PEfV4qpg==}
     engines: {node: '>=16.17'}
 
-  exhibition-viewer@file:apps/static-site/vendor/exhibition-viewer-7f3ddd2.tgz:
-    resolution: {integrity: sha512-d+yY25gfQDILBFd29LALqBNlzOlMIlrhstIicQHWBv8TgsAhHwYZ5VM4iXAE2ZbgWi5lICFyORA72Q6bz5pPiw==, tarball: file:apps/static-site/vendor/exhibition-viewer-7f3ddd2.tgz}
+  exhibition-viewer@https://pkg.pr.new/digirati-co-uk/exhibition-viewer/exhibition-viewer@7f3ddd2:
+    resolution: {integrity: sha512-JKw8PxjdEO2leel63IBHRJmdHagHHBwT7xbN08ct6dM8tlfq3Up7nv5D1rlAfgkWQDdXucAeDXuyN+TyE5B/Dg==, tarball: https://pkg.pr.new/digirati-co-uk/exhibition-viewer/exhibition-viewer@7f3ddd2}
     version: 1.0.14
     peerDependencies:
       typescript: ^5.0.0
@@ -10641,7 +10641,7 @@ snapshots:
       signal-exit: 4.1.0
       strip-final-newline: 3.0.0
 
-  exhibition-viewer@file:apps/static-site/vendor/exhibition-viewer-7f3ddd2.tgz(react-reconciler@0.33.0(react@19.2.2))(typescript@5.9.3):
+  exhibition-viewer@https://pkg.pr.new/digirati-co-uk/exhibition-viewer/exhibition-viewer@7f3ddd2(react-reconciler@0.33.0(react@19.2.2))(typescript@5.9.3):
     dependencies:
       '@atlas-viewer/atlas': 3.3.6(@iiif/helpers@4.0.5(patch_hash=cda70b874f890f23564a4ee105f88c5986b27dcd5331217efdfe942ce747d456)(@iiif/parser@4.0.7))(react-dom@19.2.2(react@19.2.2))(react-reconciler@0.33.0(react@19.2.2))(react@19.2.2)
       '@headlessui/react': 1.7.18(react-dom@19.2.2(react@19.2.2))(react@19.2.2)
