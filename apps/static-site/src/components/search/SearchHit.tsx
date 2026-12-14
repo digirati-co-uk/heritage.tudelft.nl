@@ -69,7 +69,7 @@ export function SearchHit({
 
   return (
     <article
-      className={`flex items-start gap-3 px-3 py-4 text-black hover:bg-black/5 ${compact ? "sm:gap-5" : "sm:gap-6 sm:px-5"}`}
+      className={`flex items-start gap-3 px-3 py-4 text-black hover:bg-black/5 focus-within:bg-white focus-within:shadow-[inset_4px_0_0_#1d1f71] ${compact ? "sm:gap-5" : "sm:gap-6 sm:px-5"}`}
     >
       <div className={`cut-corners aspect-square shrink-0 bg-gray-300 ${compact ? "w-16 sm:w-24" : "w-20 sm:w-32"}`}>
         {hit.thumbnail && <img src={hit.thumbnail} className="size-full object-cover" loading="lazy" alt="" />}
@@ -82,7 +82,7 @@ export function SearchHit({
           <Link
             ref={titleRef}
             href={url}
-            className="scroll-mt-24 underline-offset-2 hover:underline focus:underline focus:outline-2 focus:outline-offset-2 focus:outline-[#1d1f71]"
+            className="scroll-mt-24 underline-offset-2 hover:underline focus:underline focus:decoration-2 focus:decoration-[#1d1f71] focus:outline-none"
           >
             {title === hit.label && hit._highlightResult?.label ? <Highlight attribute="label" hit={hit} /> : title}
           </Link>

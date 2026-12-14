@@ -4,7 +4,15 @@ import { useTranslations } from "next-intl";
 import { Children, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 const arrowClass =
-  "flex size-11 shrink-0 items-center justify-center rounded-full border border-black text-3xl leading-none enabled:hover:bg-black enabled:hover:text-white disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black";
+  "flex size-11 shrink-0 items-center justify-center rounded-full border border-black enabled:hover:bg-black enabled:hover:text-white disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black";
+
+function CarouselChevron({ previous = false }: { previous?: boolean }) {
+  return (
+    <svg aria-hidden="true" className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d={previous ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export function FeaturedCollectionCarousel({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const t = useTranslations();
@@ -93,7 +101,7 @@ export function FeaturedCollectionCarousel({ children, footer }: { children: Rea
                 onClick={() => goToPage(activePage - 1)}
                 className={arrowClass}
               >
-                <span aria-hidden="true">‹</span>
+                <CarouselChevron previous />
               </button>
               {count > 3 ? (
                 <div className="flex flex-wrap justify-center">
@@ -123,7 +131,7 @@ export function FeaturedCollectionCarousel({ children, footer }: { children: Rea
                 onClick={() => goToPage(activePage + 1)}
                 className={arrowClass}
               >
-                <span aria-hidden="true">›</span>
+                <CarouselChevron />
               </button>
             </div>
           ) : null}

@@ -216,7 +216,7 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
           </div>
           <div
             ref={bar}
-            className={`flex min-h-12 items-stretch bg-white text-black shadow-sm ${mobilePanel ? "shrink-0 border-t border-black/30 pb-[env(safe-area-inset-bottom)]" : "border border-black/30"} ${compact ? "w-fit md:w-full" : "w-full"}`}
+            className={`relative flex min-h-12 items-stretch bg-white text-black ${panelOpen ? "" : "shadow-sm"} ${mobilePanel ? "shrink-0 border-t border-black/30 pb-[env(safe-area-inset-bottom)]" : "border border-black/30"} ${compact ? "w-fit md:w-full" : "w-full"}`}
           >
             {compact && (
               <button
