@@ -57,7 +57,7 @@ test("floating search keeps keyboard focus inside until dismissed and restores t
   }
 });
 
-test("mobile submit moves into results and closing returns to the compact trigger", async () => {
+test("mobile submit moves into results and closing returns to the visible query", async () => {
   const browser = await engine.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 375, height: 800 }, hasTouch: true });
@@ -66,6 +66,12 @@ test("mobile submit moves into results and closing returns to the compact trigge
     await query(page).fill("Arseen");
     await button(page, "Search").tap();
     await focused(first(page));
+    await button(page, "Close").tap();
+    await focused(query(page));
+    assert.equal(await query(page).inputValue(), "Arseen");
+    await query(page).tap();
+    await first(page).waitFor();
+    await button(page, "Clear search query").tap();
     await button(page, "Close").tap();
     await focused(button(page, "Expand search"));
   } finally {
@@ -106,6 +112,36 @@ test("mobile filters remain dismissible when search fails to initialise", async 
     await focused(button(dialog, "Close"));
     await button(dialog, "Close").tap();
     await focused(button(page, "Filters"));
+  } finally {
+    await browser.close();
+  }
+});
+
+test("a hero query stays visible when docked and reopens formatted results", async () => {
+  const browser = await engine.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1360, height: 850 } });
+    page.setDefaultTimeout(10000);
+    await page.goto(`${origin}/en/collections`, { waitUntil: "networkidle" });
+    await query(page).fill("Rubelliet");
+    await query(page).press("Enter");
+    await focused(first(page));
+    await page.keyboard.press("Escape");
+    await page.locator("main section#tresor").evaluate((section) => section.scrollIntoView({ behavior: "instant" }));
+    await page.waitForFunction(
+      (input) => {
+        const rect = input.getBoundingClientRect();
+        return rect.width > 0 && rect.top > innerHeight / 2 && rect.bottom <= innerHeight;
+      },
+      await query(page).elementHandle(),
+    );
+    assert.equal(await query(page).inputValue(), "Rubelliet");
+    await query(page).click();
+    const row = page.getByRole("dialog").locator("article").first();
+    await row.locator("sub").first().waitFor();
+    assert.deepEqual(await row.locator("sub").allTextContents(), ["3", "6", "3", "3", "6", "18", "4"]);
+    assert.equal(await row.locator("p mark").first().textContent(), "Rubelliet");
+    assert.equal(await row.locator("p a").count(), 0);
   } finally {
     await browser.close();
   }

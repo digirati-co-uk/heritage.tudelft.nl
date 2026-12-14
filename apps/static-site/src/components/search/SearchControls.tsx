@@ -30,6 +30,7 @@ export function SearchInput({
   onChange,
   onSearch,
   onCancelFocus,
+  onInputClick,
   inputRef,
   children,
   className,
@@ -38,6 +39,7 @@ export function SearchInput({
   onChange: (query: string) => void;
   onSearch: () => void;
   onCancelFocus: () => void;
+  onInputClick?: () => void;
   inputRef?: Ref<HTMLInputElement>;
   children?: ReactNode;
   className?: string;
@@ -57,6 +59,7 @@ export function SearchInput({
     >
       <input
         ref={inputRef}
+        onClick={onInputClick}
         type="search"
         aria-label={t("Search")}
         placeholder={t("Search heritage placeholder")}

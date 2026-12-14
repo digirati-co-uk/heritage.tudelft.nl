@@ -64,8 +64,8 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
 
   const panelOpen = view !== null;
   const mobilePanel = isMobile && panelOpen;
-  const collapsedOnDesktop = pastAnchor && !expanded && !view;
-  const compact = !expanded && !view;
+  const compact = !expanded && !view && !query;
+  const collapsedOnDesktop = pastAnchor && compact;
 
   function close() {
     setSubmittedQuery(undefined);
@@ -142,6 +142,7 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
   }
 
   function changeQuery(next: string) {
+    if (!next && !view) setExpanded(true);
     setQuery(next);
     if (next.trim() || view) open(isMobile ? "results" : (view ?? "results"));
   }
@@ -178,7 +179,7 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
             mobilePanel
               ? "fixed inset-0 z-[60] flex h-dvh flex-col justify-end bg-gray-200"
               : pastAnchor
-                ? `fixed ${process.env.NODE_ENV === "development" ? "bottom-20" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"} left-5 lg:left-[max(2.5rem,calc(50%_-_37.5rem))] z-40 max-w-[calc(100vw-2.5rem)] ${collapsedOnDesktop || (isMobile && compact) ? "" : "w-[min(56rem,calc(100vw-2rem))]"}`
+                ? `fixed ${process.env.NODE_ENV === "development" ? "bottom-20" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"} left-5 lg:left-[max(2.5rem,calc(50%_-_37.5rem))] z-40 max-w-[calc(100vw-2.5rem)] ${compact ? "" : "w-[min(56rem,calc(100vw-2rem))]"}`
                 : "relative z-30 w-full"
           }
         >
@@ -234,6 +235,9 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
               className={collapsedOnDesktop ? "hidden" : compact ? "hidden md:flex" : ""}
               value={query}
               onChange={changeQuery}
+              onInputClick={() => {
+                if (query && !view) open("results");
+              }}
               onCancelFocus={() => setSubmittedQuery(undefined)}
               onSearch={() => {
                 const submitted = query.trim();

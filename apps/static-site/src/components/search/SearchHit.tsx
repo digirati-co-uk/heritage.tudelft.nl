@@ -3,9 +3,10 @@ import { getValue } from "@iiif/helpers";
 import type { Collection, InternationalString } from "@iiif/presentation-3";
 import { useLocale, useTranslations } from "next-intl";
 import type { Ref } from "react";
-import { Highlight, Snippet, type useHits } from "react-instantsearch";
+import type { useHits } from "react-instantsearch";
 import { AutoLanguage } from "../pages/AutoLanguage";
 import type { CollectionNode } from "./CollectionFacet";
+import { ResultText } from "./ResultText";
 import { usePageTypeLabel } from "./SearchFilters";
 
 export type SearchRecord = {
@@ -44,7 +45,7 @@ export function SearchHit({
   const pageTypeLabel = usePageTypeLabel();
   const url = `/${hit.slug}`;
   const title = getValue(hit.full_label, { language: locale }) || hit.label || t("Untitled");
-  const summary = (getValue(hit.full_summary, { language: locale }) || hit.summary)?.replace(/<[^>]*>/g, " ").trim();
+  const summary = (getValue(hit.full_summary, { language: locale }) || hit.summary)?.trim();
   const plaintext = hit._snippetResult?.plaintext;
   const matchedPlaintext = plaintext && "matchLevel" in plaintext && plaintext.matchLevel !== "none";
   const closestCollection = (hit.type === "Publication" ? (hit.collectionSlugs ?? []) : (hit.collections ?? []))
@@ -84,7 +85,7 @@ export function SearchHit({
             href={url}
             className="scroll-mt-24 underline-offset-2 hover:underline focus:underline focus:decoration-2 focus:decoration-[#1d1f71] focus:outline-none"
           >
-            {title === hit.label && hit._highlightResult?.label ? <Highlight attribute="label" hit={hit} /> : title}
+            <ResultText text={title} match={title === hit.label ? hit._highlightResult?.label : undefined} />
           </Link>
         </h3>
         {hit.type === "Collection" && typeof hit.totalItems === "number" && (
@@ -95,11 +96,10 @@ export function SearchHit({
           <p
             className={`mt-1 max-w-prose break-words text-gray-800 ${compact ? "line-clamp-2 text-sm" : "line-clamp-3"}`}
           >
-            {summary === hit.summary && summary && hit._snippetResult?.summary ? (
-              <Snippet hit={hit} attribute="summary" />
-            ) : (
-              summary || <Snippet hit={hit} attribute="plaintext" />
-            )}
+            <ResultText
+              text={summary || ""}
+              match={summary ? (summary === hit.summary ? hit._snippetResult?.summary : undefined) : plaintext}
+            />
           </p>
         )}
         {parents.some(({ slug }) => slug && slug !== "featured") && (
