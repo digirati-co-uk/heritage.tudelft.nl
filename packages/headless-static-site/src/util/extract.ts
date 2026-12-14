@@ -108,6 +108,8 @@ export interface ExtractionReturn<Temp = any> {
   caches?: Record<string, any>;
   meta?: any;
   indices?: Record<string, string[]>;
+  /** Ignore cached values for these indices while retaining values emitted by the current build. */
+  clearCachedIndices?: string[];
   collections?: string[];
   didChange?: never;
   search?: SearchRecordReturn;
