@@ -1,8 +1,9 @@
+import { getRelatedExhibitions, getRelatedPublications } from "@/helpers/collection-relationships";
 import { Link } from "@/i18n/navigation";
 import { loadCollection } from "@/iiif";
 import { getValue } from "@iiif/helpers";
 import type { Collection } from "@iiif/presentation-3";
-import { type Publication, allPublications } from "contentlayer/generated";
+import { allPublications } from "contentlayer/generated";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { CSSProperties } from "react";
 import { CardGrid } from "../iiif/CardGrid";
@@ -12,7 +13,8 @@ import { CollectionMetadata } from "../iiif/CollectionMetadata";
 import { FeaturedCollectionCardList } from "../iiif/FeaturedCollectionCardList";
 import { ManifestCardGrid } from "../iiif/ManifestCardGrid";
 import { ReadMore } from "../iiif/ReadMore";
-import { RelatedPublicationCard } from "../iiif/RelatedPublicationCard";
+import { RelatedEditorialCard } from "../iiif/RelatedEditorialCard";
+import { RelatedLinks } from "../iiif/RelatedLinks";
 import { SharingAndViewingLinks } from "../iiif/SharingAndViewingLinks";
 import { getCardThumbnail, getCollectionCardHref, isShortDescription } from "../iiif/card-preview";
 import { AutoLanguage } from "./AutoLanguage";
@@ -53,16 +55,18 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
   const showNestedSections = showContents || (nestedCount === 1 && collections.length === 1);
   const color = collection.background || collection.partOf?.find((parent) => parent.background)?.background;
 
-  // An association applies to the article, whose translated versions share the same ID.
-  const relatedIds = new Set(
-    allPublications.filter((publication) => publication.relatedCollections?.includes(props.slug)).map(({ id }) => id),
-  );
-  const relatedPublications = new Map<string, Publication>();
-  for (const publication of allPublications) {
-    if (relatedIds.has(publication.id) && (!relatedPublications.has(publication.id) || publication.lang === locale)) {
-      relatedPublications.set(publication.id, publication);
-    }
-  }
+  const relatedContent = [
+    {
+      id: "related-publications",
+      heading: t("Related publications"),
+      entries: getRelatedPublications(allPublications, props.slug, locale),
+    },
+    {
+      id: "related-exhibitions",
+      heading: t("Related exhibitions"),
+      entries: await getRelatedExhibitions(props.slug, locale),
+    },
+  ].filter(({ entries }) => entries.length > 0);
 
   return (
     <div className="min-w-0" style={color ? ({ "--card-color": color } as CSSProperties) : undefined}>
@@ -104,6 +108,7 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
               entries={collections.map(({ item, anchor }) => ({ id: anchor, label: item.label }))}
             />
           ) : null}
+          <RelatedLinks heading={t("Related")} links={relatedContent.flatMap(({ entries }) => entries)} />
           <CollectionMetadata
             metadata={collection.metadata?.filter((entry) => entry !== description && !isShortDescription(entry))}
             className="cut-corners bg-[var(--card-color)] p-6 text-black"
@@ -121,22 +126,21 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
               iiifLabel: t("IIIF Collection"),
             }}
           />
-          {relatedPublications.size > 0 && (
-            <nav aria-label={t("Related")} className="cut-corners bg-[var(--card-color)] p-6 text-black">
-              <h2 className="mb-3 font-mono uppercase">{t("Related")}</h2>
-              {Array.from(relatedPublications.values(), (publication) => (
-                <Link
-                  key={publication.id}
-                  href={`/publications/${publication.id}`}
-                  className="block break-words underline underline-offset-4"
-                >
-                  {publication.title}
-                </Link>
-              ))}
-            </nav>
-          )}
         </div>
       </div>
+
+      {relatedContent.map(({ id, heading, entries }) => (
+        <section key={id} aria-labelledby={id} className="my-12">
+          <h2 id={id} className="mb-5 text-3xl font-medium">
+            {heading}
+          </h2>
+          <CardGrid>
+            {entries.map((entry) => (
+              <RelatedEditorialCard key={entry.href} entry={entry} locale={locale} />
+            ))}
+          </CardGrid>
+        </section>
+      ))}
 
       {collections.length > 0 ? (
         <div className="my-12 lg:my-20">
@@ -197,18 +201,6 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
             {t("Objects")}
           </h2>
           <ManifestCardGrid key={collection.id} manifests={manifests} />
-        </section>
-      ) : null}
-      {relatedPublications.size > 0 ? (
-        <section aria-labelledby="related-publications" className="my-12">
-          <h2 id="related-publications" className="mb-5 text-3xl font-medium">
-            {t("Related publications")}
-          </h2>
-          <CardGrid>
-            {Array.from(relatedPublications.values(), (publication) => (
-              <RelatedPublicationCard key={publication.id} publication={publication} locale={locale} />
-            ))}
-          </CardGrid>
         </section>
       ) : null}
     </div>

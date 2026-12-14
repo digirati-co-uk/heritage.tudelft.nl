@@ -2,6 +2,12 @@ import { ManifestLoader } from "@/app/provider";
 import { Slot } from "@/blocks/slot";
 import { SlotContext } from "@/blocks/slot-context";
 import { Page } from "@/components/Page";
+import { RelatedLinks } from "@/components/iiif/RelatedLinks";
+import {
+  getExhibitionCollectionSlugs,
+  getRelatedCollectionLinks,
+  isExhibition,
+} from "@/helpers/collection-relationships";
 import { getViewObjectLinks } from "@/helpers/get-view-object-links";
 import { baseURL, getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
 import { loadManifest, loadManifestMeta, loadMeta } from "@/iiif";
@@ -68,6 +74,9 @@ export default async function Exhibition({
   const viewObjectLinks = await getViewObjectLinks(manifestSlug);
 
   if (!manifest) notFound();
+  const relatedCollections = isExhibition(meta)
+    ? await getRelatedCollectionLinks(getExhibitionCollectionSlugs(exhibition), locale)
+    : [];
 
   return (
     <Page>
@@ -85,6 +94,7 @@ export default async function Exhibition({
               readMore: t("Read more"),
             }}
           />
+          <RelatedLinks heading={t("Related collections")} links={relatedCollections} />
           <Slot name="exhibition" context={{ locale, exhibition }} />
         </ManifestLoader>
       </SlotContext>

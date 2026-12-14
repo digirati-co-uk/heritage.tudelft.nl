@@ -3,9 +3,10 @@ import { join } from "node:path";
 import { cwd } from "node:process";
 import { Slot } from "@/blocks/slot";
 import { SlotContext } from "@/blocks/slot-context";
+import { getPublicationCollectionSlugs, getRelatedCollectionLinks } from "@/helpers/collection-relationships";
 import { loadCollection } from "@/iiif";
 import { getValue } from "@iiif/helpers";
-import type { Publication } from "contentlayer/generated";
+import { type Publication, allPublications } from "contentlayer/generated";
 import { getTranslations } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
@@ -13,6 +14,7 @@ import { parseDocument } from "yaml";
 import { MDXWrapper } from "../MDXWrapper";
 import { ArticleFeaturedIIIF } from "../blocks/ArticleFeaturedIIIF";
 import { type PublicationEditorFields, PublicationPageEditor } from "../editor/PublicationPageEditor";
+import { RelatedLinks } from "../iiif/RelatedLinks";
 
 export interface PublicationPageProps {
   publication: Publication;
@@ -59,17 +61,21 @@ export async function PublicationPage(props: PublicationPageProps) {
     revalidatePath("/[locale]/collections/[collection]", "page");
   };
 
-  const selectedCollections = process.env.NODE_ENV === "development"
-    ? await Promise.all((props.publication.relatedCollections || []).map(async (slug) => {
-        const { collection } = await loadCollection(slug);
-        return {
-          slug,
-          title: getValue(collection?.label, { language: props.locale, fallbackLanguages: ["nl", "en"] }) || slug,
-        };
-      }))
-    : [];
-
-  const t = await getTranslations();
+  const [t, relatedCollections, selectedCollections] = await Promise.all([
+    getTranslations(),
+    getRelatedCollectionLinks(getPublicationCollectionSlugs(allPublications, props.publication.id), props.locale),
+    process.env.NODE_ENV === "development"
+      ? Promise.all(
+          (props.publication.relatedCollections || []).map(async (slug) => {
+            const { collection } = await loadCollection(slug);
+            return {
+              slug,
+              title: getValue(collection?.label, { language: props.locale, fallbackLanguages: ["nl", "en"] }) || slug,
+            };
+          }),
+        )
+      : [],
+  ]);
 
   const depth = props.publication.depth > 4 ? 4 : props.publication.depth < 1 ? 1 : props.publication.depth;
 
@@ -129,6 +135,7 @@ export async function PublicationPage(props: PublicationPageProps) {
                 </ul>
               </div>
             ) : null}
+            <RelatedLinks heading={t("Related collections")} links={relatedCollections} />
             <Suspense fallback={null}>{props.featured}</Suspense>
           </div>
         </div>
