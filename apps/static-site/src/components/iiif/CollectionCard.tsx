@@ -3,16 +3,19 @@ import { getValue } from "@iiif/helpers";
 import { useLocale, useTranslations } from "next-intl";
 import { AutoLanguage } from "../pages/AutoLanguage";
 import { CardImage } from "./CardImage";
-import { type CollectionCardItem, getCardThumbnail, getCollectionCardHref, stripCardMarkup } from "./card-preview";
+import {
+  type CollectionCardItem,
+  getCardThumbnail,
+  getCollectionCardHref,
+  isShortDescription,
+  stripCardMarkup,
+} from "./card-preview";
 
 export function CollectionCard({ collection, id }: { collection: CollectionCardItem; id?: string }) {
   const t = useTranslations();
   const locale = useLocale();
   const title = getValue(collection.label, { language: locale, fallbackLanguages: ["en", "nl"] }) || t("Untitled");
-  const summary =
-    collection.metadata?.find(
-      (item) => item.label?.en?.includes("Short description") || item.label?.nl?.includes("Korte beschrijving"),
-    )?.value ?? collection.summary;
+  const summary = collection.metadata?.find(isShortDescription)?.value ?? collection.summary;
   const items = collection.items ?? [];
   const collectionCount = items.filter((item) => item.type === "Collection").length;
   const objectCount = items.filter((item) => item.type === "Manifest").length;

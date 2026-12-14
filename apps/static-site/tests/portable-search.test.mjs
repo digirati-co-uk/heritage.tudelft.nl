@@ -13,6 +13,10 @@ test("portable search preserves scope on the full page and supports clearing it"
     page.setDefaultTimeout(12000);
     await page.goto(`${origin}/en/collections/centrale-erfgoedcollectie`);
     await page.waitForLoadState("networkidle");
+    assert.equal(await page.locator("main h1").innerText(), "Central Heritage Collection");
+    assert.equal(await page.locator("main h1").evaluate((heading) => heading.getBoundingClientRect().top < 300), true);
+    assert.equal(await query(page).isVisible(), false);
+    await button(page, "Expand search").click();
     const response = page.waitForResponse(
       (r) =>
         r.url().includes("multi_search") &&

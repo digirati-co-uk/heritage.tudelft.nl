@@ -9,7 +9,7 @@ test("featured navigation follows the overview and reaches nested collections by
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    await page.goto(`${origin}/en/collections`, { waitUntil: "load" });
+    await page.goto(`${origin}/en/collections`, { waitUntil: "networkidle" });
     const headings = page.locator("main section[id] > h2 > a");
     await headings.first().waitFor();
     const expected = await headings.allTextContents();
@@ -26,14 +26,15 @@ test("featured navigation follows the overview and reaches nested collections by
     assert.equal(await toggle.getAttribute("aria-expanded"), "false");
     assert.ok(await toggle.evaluate((button) => document.activeElement === button));
 
-    await page.goto(`${origin}/en/collections/tresor`, { waitUntil: "load" });
+    await page.goto(`${origin}/en/collections/tresor`, { waitUntil: "networkidle" });
+    await page.locator("main h1").waitFor();
     assert.equal(await page.locator("main h1").count(), 1);
     const delta = page.locator('main a[href="/en/collections/delta-archief"]').first();
     assert.match(await delta.innerText(), /6 collections/i);
     assert.equal(await page.locator("main section#delta-archief").count(), 0);
 
     const mobile = await browser.newPage({ viewport: { width: 375, height: 790 }, hasTouch: true });
-    await mobile.goto(`${origin}/nl/collections/mgm-minerals-cabinet-1`, { waitUntil: "load" });
+    await mobile.goto(`${origin}/nl/collections/mgm-minerals-cabinet-1`, { waitUntil: "networkidle" });
     await mobile.getByRole("button", { name: "Menu", exact: true }).tap();
     const menu = mobile.getByRole("dialog", { name: "Menu" });
     await menu.getByRole("button", { expanded: false }).first().tap();
@@ -61,7 +62,14 @@ test("MGM visitors can browse through a cabinet to an object and back", async ()
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     };
     await visit("collections/mgm-minerals");
-    await visit("collections/mgm-minerals-by-cabinet");
+    const contents = page.getByRole("navigation", { name: "In Minerals" });
+    await contents.waitFor();
+    const cabinetSection = page.locator("main section#mgm-minerals-by-cabinet");
+    await contents.locator('a[href="#mgm-minerals-by-cabinet"]').tap();
+    await page.waitForURL("**#mgm-minerals-by-cabinet");
+    assert.equal(await cabinetSection.locator("li a").count(), 27);
+    await cabinetSection.getByRole("link", { name: "View all 27 collections" }).tap();
+    await page.waitForURL("**/en/collections/mgm-minerals-by-cabinet");
     const cabinet = "collections/mgm-minerals-cabinet-1";
     await visit(cabinet);
     const objects = page.locator('main a[href^="/en/objects/"]');

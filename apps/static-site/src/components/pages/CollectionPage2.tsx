@@ -1,4 +1,5 @@
 import { Link } from "@/i18n/navigation";
+import { loadCollection } from "@/iiif";
 import { getValue } from "@iiif/helpers";
 import type { Collection } from "@iiif/presentation-3";
 import { type Publication, allPublications } from "contentlayer/generated";
@@ -13,22 +14,35 @@ import { ManifestCardGrid } from "../iiif/ManifestCardGrid";
 import { ReadMore } from "../iiif/ReadMore";
 import { RelatedPublicationCard } from "../iiif/RelatedPublicationCard";
 import { SharingAndViewingLinks } from "../iiif/SharingAndViewingLinks";
-import { getCollectionCardHref } from "../iiif/card-preview";
+import { getCollectionCardHref, isShortDescription } from "../iiif/card-preview";
 import { AutoLanguage } from "./AutoLanguage";
 
-export async function CollectionPage2(props: { collection: Collection; slug: string }) {
+export async function CollectionPage2(props: { collection: Collection; slug: string; hasCover: boolean }) {
   const t = await getTranslations();
   const locale = await getLocale();
   const { collection } = props;
+  const summary = collection.summary ?? collection.metadata?.find(isShortDescription)?.value;
   const items = collection.items ?? [];
   const manifests = items.filter((item) => item.type === "Manifest");
-  const collections = items
-    .filter((item) => item.type === "Collection")
-    .map((item) => ({
-      item,
-      anchor: item["hss:slug"]?.replace(/^collections\//, "") || item.id,
-      children: item.items?.filter((child) => child.type === "Collection") ?? [],
-    }));
+  const Heading = props.hasCover ? "h2" : "h1";
+  const cards = items.filter((item) => item.type === "Collection");
+  // Deeper IIIF pages contain references. Only fetch branches with subcollections,
+  // avoiding a request for every cabinet and its complete list of objects.
+  const site = cards.some((item) => !item.items) ? (await loadCollection("collections/site")).collection : null;
+  const parents = new Set(
+    site?.items.filter((item) => item.type === "Collection").map((item) => item.partOf?.at(-1)?.["hss:slug"]),
+  );
+  const collections = await Promise.all(
+    cards.map(async (item) => {
+      const slug = item["hss:slug"];
+      const full = !item.items && slug && parents.has(slug) ? (await loadCollection(slug)).collection : null;
+      return {
+        item: full ?? item,
+        anchor: slug?.replace(/^collections\//, "") || item.id,
+        children: (full?.items ?? item.items ?? []).filter((child) => child.type === "Collection"),
+      };
+    }),
+  );
   const nestedCount = collections.filter(({ children }) => children.length > 0).length;
   const showContents = nestedCount > 1;
   const showNestedSections = showContents || (nestedCount === 1 && collections.length === 1);
@@ -48,8 +62,15 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
   return (
     <div className="min-w-0" style={color ? ({ "--card-color": color } as CSSProperties) : undefined}>
       <div className="mb-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <div>
-          {collection.summary ? (
+        <div className="min-w-0">
+          <Heading
+            className={
+              props.hasCover ? "mb-6 break-words text-3xl font-bold" : "mb-6 break-words text-4xl font-bold lg:text-5xl"
+            }
+          >
+            <AutoLanguage>{collection.label}</AutoLanguage>
+          </Heading>
+          {summary ? (
             <ReadMore
               className="with-link space-y-4 break-words text-xl"
               html
@@ -59,7 +80,7 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
               label={t("Read more")}
               closeLabel={t("Show less")}
             >
-              {collection.summary}
+              {summary}
             </ReadMore>
           ) : null}
         </div>
@@ -70,7 +91,10 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
               entries={collections.map(({ item, anchor }) => ({ id: anchor, label: item.label }))}
             />
           ) : null}
-          <CollectionMetadata metadata={collection.metadata} className="cut-corners bg-black p-6 text-white" />
+          <CollectionMetadata
+            metadata={collection.metadata?.filter((entry) => !isShortDescription(entry))}
+            className="cut-corners bg-[var(--card-color)] p-6 text-black"
+          />
           <SharingAndViewingLinks
             useBackgroundColor
             sharingOptionsOpen={false}
@@ -84,21 +108,22 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
               iiifLabel: t("IIIF Collection"),
             }}
           />
+          {relatedPublications.size > 0 && (
+            <nav aria-label={t("Related")} className="cut-corners bg-[var(--card-color)] p-6 text-black">
+              <h2 className="mb-3 font-mono uppercase">{t("Related")}</h2>
+              {Array.from(relatedPublications.values(), (publication) => (
+                <Link
+                  key={publication.id}
+                  href={`/publications/${publication.id}`}
+                  className="block break-words underline underline-offset-4"
+                >
+                  {publication.title}
+                </Link>
+              ))}
+            </nav>
+          )}
         </div>
       </div>
-
-      {relatedPublications.size > 0 ? (
-        <section aria-labelledby="related-publications" className="my-12">
-          <h2 id="related-publications" className="mb-5 text-3xl font-medium">
-            {t("Related publications")}
-          </h2>
-          <CardGrid>
-            {Array.from(relatedPublications.values(), (publication) => (
-              <RelatedPublicationCard key={publication.id} publication={publication} locale={locale} />
-            ))}
-          </CardGrid>
-        </section>
-      ) : null}
 
       {collections.length > 0 ? (
         <div className="my-12 lg:my-20">
@@ -114,11 +139,18 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
                         <AutoLanguage>{item.label}</AutoLanguage>
                       </Link>
                     </h2>
-                    <div className="with-link space-y-4 break-words text-xl">
-                      <AutoLanguage html lines>
+                    {item.summary && (
+                      <ReadMore
+                        first
+                        lines
+                        html
+                        className="max-w-3xl space-y-4 break-words text-xl"
+                        label={t("Read more")}
+                        closeLabel={t("Show less")}
+                      >
                         {item.summary}
-                      </AutoLanguage>
-                    </div>
+                      </ReadMore>
+                    )}
                     <FeaturedCollectionCardList
                       collections={children}
                       background={item.background}
@@ -147,6 +179,18 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
             {t("Objects")}
           </h2>
           <ManifestCardGrid key={collection.id} manifests={manifests} />
+        </section>
+      ) : null}
+      {relatedPublications.size > 0 ? (
+        <section aria-labelledby="related-publications" className="my-12">
+          <h2 id="related-publications" className="mb-5 text-3xl font-medium">
+            {t("Related publications")}
+          </h2>
+          <CardGrid>
+            {Array.from(relatedPublications.values(), (publication) => (
+              <RelatedPublicationCard key={publication.id} publication={publication} locale={locale} />
+            ))}
+          </CardGrid>
         </section>
       ) : null}
     </div>

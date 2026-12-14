@@ -77,8 +77,10 @@ expanded on the overview. A collection with no digital objects can use an empty
 For an art-directed cover, add a key such as `collections/tresor` to
 `apps/static-site/src/collection-covers.json`, following the `featured` example.
 Use a local manifest slug or an absolute manifest URL, a zero-based canvas index
-and optional desktop and mobile pixel crops. Without an override the detail
-page fits the thumbnail inside the cover area. Cards keep their own thumbnails.
+or canvas ID and a pixel region (`crop`). The optional `cropMobile` overrides
+that region on smaller screens. Only configured collections show an immersive
+hero. Other pages start with breadcrumbs, title and compact floating search.
+Collection thumbnails remain available on cards.
 
 Use **Show on collection pages** in the publication editor to associate an article
 with specific collections. These selections are saved as `relatedCollections` in

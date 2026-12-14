@@ -1,8 +1,7 @@
-import { PortableSearch } from "@/components/search/PortableSearch";
-import { ServerCollectionSplashImage } from "@/components/iiif/CollectionSplashImage.server";
-import { AutoLanguage } from "@/components/pages/AutoLanguage";
 import { Page } from "@/components/Page";
+import { ServerCollectionSplashImage, getCollectionCover } from "@/components/iiif/CollectionSplashImage.server";
 import { CollectionPage2 } from "@/components/pages/CollectionPage2";
+import { PortableSearch } from "@/components/search/PortableSearch";
 import { baseURL, getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
 import { loadCollection, loadSearchCollections } from "@/iiif";
 import { getValue } from "@iiif/helpers";
@@ -61,27 +60,25 @@ export default async function Collection({
   const { collection, locale } = await params;
   setRequestLocale(locale);
   const slug = `collections/${collection}`;
-  const [{ collection: collectionData }, featured] = await Promise.all([
-    loadCollection(slug),
-    loadSearchCollections(),
-  ]);
+  const [{ collection: collectionData }, featured] = await Promise.all([loadCollection(slug), loadSearchCollections()]);
 
   if (!collectionData) notFound();
 
   const colour = collectionData.background || (collectionData.partOf || []).find((c) => c.background)?.background;
 
+  const hasCover = !!getCollectionCover(slug);
   return (
     <>
-      <ServerCollectionSplashImage slug={slug} collection={collectionData}>
-        <h1 className="max-w-4xl break-words text-4xl font-bold lg:text-6xl">
-          <AutoLanguage>{collectionData.label}</AutoLanguage>
-        </h1>
-      </ServerCollectionSplashImage>
-      <div className="w-full max-w-screen-xl -mt-24 mb-12 px-5 lg:px-10">
-        <PortableSearch featured={featured} collection={collectionData} slug={slug} />
+      {hasCover && <ServerCollectionSplashImage slug={slug} collection={collectionData} />}
+      <div className={hasCover ? "w-full max-w-screen-xl -mt-24 mb-12 px-5 lg:px-10" : undefined}>
+        <PortableSearch docked={!hasCover} featured={featured} collection={collectionData} slug={slug} />
       </div>
-      <Page breadcrumbs={collectionData.partOf} current={collectionData.label} background={colour}>
-        <CollectionPage2 collection={collectionData} slug={slug} />
+      <Page
+        breadcrumbs={hasCover ? undefined : collectionData.partOf}
+        current={collectionData.label}
+        background={colour}
+      >
+        <CollectionPage2 collection={collectionData} slug={slug} hasCover={hasCover} />
       </Page>
     </>
   );

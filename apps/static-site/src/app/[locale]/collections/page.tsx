@@ -1,16 +1,16 @@
 import { Page } from "@/components/Page";
 import { ServerCollectionSplashImage } from "@/components/iiif/CollectionSplashImage.server";
 import { FeaturedCollectionCardList } from "@/components/iiif/FeaturedCollectionCardList";
-import { AutoLanguage } from "@/components/pages/AutoLanguage";
-import { getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
-import { getValue } from "@iiif/helpers";
 import { ReadMore } from "@/components/iiif/ReadMore";
+import { AutoLanguage } from "@/components/pages/AutoLanguage";
 import { PortableSearch } from "@/components/search/PortableSearch";
-import { notFound } from "next/navigation";
+import { getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
 import { Link } from "@/i18n/navigation";
 import { loadCollection, loadSearchCollections } from "@/iiif";
+import { getValue } from "@iiif/helpers";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
 
 export async function generateMetadata({
   params: paramsPromise,
@@ -42,16 +42,7 @@ export default async function Collections(props: {
 
   return (
     <div className="p-0 w-full flex flex-col items-center">
-      <ServerCollectionSplashImage slug="featured" collection={collectionData}>
-        <h1 className="mb-5 text-4xl font-bold lg:text-6xl">
-          <AutoLanguage>{collectionData.label}</AutoLanguage>
-        </h1>
-        {collectionData.summary && (
-          <p className="max-w-3xl text-xl font-medium leading-tight lg:text-3xl">
-            <AutoLanguage>{collectionData.summary}</AutoLanguage>
-          </p>
-        )}
-      </ServerCollectionSplashImage>
+      <ServerCollectionSplashImage slug="featured" collection={collectionData} />
       <div className="w-full max-w-screen-xl -mt-24 px-5 lg:px-10">
         <PortableSearch featured={featured} />
       </div>

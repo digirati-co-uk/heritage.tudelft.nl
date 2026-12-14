@@ -32,7 +32,7 @@ export function CollectionSplashImage({
   const vault = useVault();
   const matches = useMediaQuery("(min-width: 900px)", { initializeWithValue: false });
   const { manifest, isLoaded } = useExternalManifest(manifestId);
-  const crop = matches ? cropDesktop : cropMobile;
+  const crop = matches ? cropDesktop : (cropMobile ?? cropDesktop);
 
   if (!isLoaded || !manifest) {
     return <div className={twMerge(className, "bg-black")}>{children}</div>;
@@ -41,7 +41,7 @@ export function CollectionSplashImage({
   const canvasId =
     typeof canvas === "number"
       ? manifest.items?.[canvas]?.id
-      : manifest.items?.find((item: { id: string }) => item.id === canvas)?.id ?? manifest.items?.[0]?.id;
+      : (manifest.items?.find((item: { id: string }) => item.id === canvas)?.id ?? manifest.items?.[0]?.id);
 
   return (
     <SimpleViewerProvider vault={vault} manifest={manifestId}>

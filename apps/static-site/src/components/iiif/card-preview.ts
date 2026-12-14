@@ -1,7 +1,11 @@
 import { getFixedSizesFromService, pickBestFromCandidates } from "@iiif/helpers";
-import type { Collection } from "@iiif/presentation-3";
+import type { Collection, MetadataItem } from "@iiif/presentation-3";
 
 export type CollectionCardItem = Extract<Collection["items"][number], { type: "Collection" }>;
+
+export function isShortDescription(item: MetadataItem) {
+  return item.label?.en?.includes("Short description") || item.label?.nl?.includes("Korte beschrijving");
+}
 
 export function stripCardMarkup(text: string) {
   return text

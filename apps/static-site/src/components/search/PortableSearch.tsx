@@ -4,8 +4,8 @@ import { Link } from "@/i18n/navigation";
 import type { SearchFields } from "@/search";
 import type { Collection } from "@iiif/presentation-3";
 import { useTranslations } from "next-intl";
-import { FocusScope, useModalOverlay } from "react-aria";
 import { type CSSProperties, type Ref, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { FocusScope, useModalOverlay } from "react-aria";
 import { useInstantSearch, useSearchBox } from "react-instantsearch";
 import { useCollectionTree } from "./CollectionFacet";
 import { SearchIcon, SearchInput, searchButton } from "./SearchControls";
@@ -19,6 +19,7 @@ type PortableSearchProps = {
   featured: Collection | null;
   collection?: Collection;
   slug?: string;
+  docked?: boolean;
 };
 
 type View = "results" | "filters";
@@ -34,13 +35,14 @@ export function PortableSearch(props: PortableSearchProps) {
   return <PortableSearchBar key={props.slug ?? props.collection?.id} {...props} />;
 }
 
-function PortableSearchBar({ featured, collection, slug }: PortableSearchProps) {
+function PortableSearchBar({ featured, collection, slug, docked = false }: PortableSearchProps) {
   const t = useTranslations();
   const [query, setQuery] = useState("");
   const [view, setView] = useState<View | null>(null);
   const [activated, setActivated] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [pastAnchor, setPastAnchor] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const pastAnchor = docked || scrolled;
   const [position, setPosition] = useState({ below: false, height: 480 });
   const isMobile = useSyncExternalStore(
     subscribeToMobile,
@@ -91,11 +93,11 @@ function PortableSearchBar({ featured, collection, slug }: PortableSearchProps) 
 
   useEffect(() => {
     const element = anchor.current;
-    if (!element) return;
+    if (docked || !element) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry) return;
       const past = entry.boundingClientRect.bottom <= 0;
-      setPastAnchor(past);
+      setScrolled(past);
       if (past && !root.current?.contains(document.activeElement)) {
         setExpanded(false);
         setView(null);
@@ -103,7 +105,7 @@ function PortableSearchBar({ featured, collection, slug }: PortableSearchProps) 
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [docked]);
 
   const panelOpen = view !== null;
 
@@ -155,7 +157,7 @@ function PortableSearchBar({ featured, collection, slug }: PortableSearchProps) 
   }
 
   return (
-    <div ref={anchor} className="min-h-12 w-full">
+    <div ref={anchor} className={docked ? undefined : "min-h-12 w-full"}>
       <FocusScope contain={mobilePanel}>
         <div
           {...modalProps}
@@ -174,7 +176,7 @@ function PortableSearchBar({ featured, collection, slug }: PortableSearchProps) 
             mobilePanel
               ? "fixed inset-0 z-[60] flex h-dvh flex-col justify-end bg-gray-200"
               : pastAnchor
-                ? `fixed ${process.env.NODE_ENV === "development" ? "bottom-20" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"} left-4 z-40 max-w-[calc(100vw-2rem)] ${collapsedOnDesktop || (isMobile && compact) ? "" : "w-[min(56rem,calc(100vw-2rem))]"}`
+                ? `fixed ${process.env.NODE_ENV === "development" ? "bottom-20" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"} left-5 lg:left-[max(2.5rem,calc(50%_-_37.5rem))] z-40 max-w-[calc(100vw-2.5rem)] ${collapsedOnDesktop || (isMobile && compact) ? "" : "w-[min(56rem,calc(100vw-2rem))]"}`
                 : "relative z-30 w-full"
           }
         >
