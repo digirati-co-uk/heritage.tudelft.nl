@@ -83,3 +83,50 @@ test("MGM visitors can browse through a cabinet to an object and back", async ()
     await browser.close();
   }
 });
+
+test("collection links share the localised route and long Dutch descriptions expand on mobile", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    for (const path of ["/en/collections", "/nl/collections/64c2d30b-1002-4063-a4d0-299cb10c507e"]) {
+      await page.goto(origin + path, { waitUntil: "networkidle" });
+      const meta = (property) => page.locator(`meta[property="og:${property}"]`).getAttribute("content");
+      assert.equal(new URL(await meta("url")).pathname, path);
+      assert.ok(await meta("image"));
+    }
+    const more = page.getByRole("button", { name: "Lees meer", exact: true });
+    await more.click();
+    const less = page.getByRole("button", { name: "Toon minder", exact: true });
+    await less.waitFor({ timeout: 3000 });
+    assert.equal(await less.getAttribute("aria-expanded"), "true");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await less.click();
+    await more.waitFor();
+  } finally {
+    await browser.close();
+  }
+});
+
+test("MGM cabinet pagination stays on one line and reaches the last page", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 768, height: 900 }, reducedMotion: "reduce" });
+    await page.goto(`${origin}/en/collections/mgm-minerals`, { waitUntil: "networkidle" });
+    const section = page.locator("#mgm-minerals-by-cabinet");
+    const next = section.getByRole("button", { name: "Next collections" });
+    const dots = section.getByRole("button", { name: /Collection page/ });
+    await next.waitFor();
+    for (const width of [640, 768, 1360]) {
+      await page.setViewportSize({ width, height: 900 });
+      await dots.first().waitFor();
+      assert.equal(await dots.evaluateAll((els) => new Set(els.map((el) => el.offsetTop)).size), 1);
+    }
+    for (let i = 2; i <= 9; i++) {
+      await next.click();
+      await section.locator(`[aria-current="true"][aria-label="Collection page ${i} of 9"]`).waitFor({ timeout: 3500 });
+    }
+    assert.ok(await next.isDisabled());
+  } finally {
+    await browser.close();
+  }
+});

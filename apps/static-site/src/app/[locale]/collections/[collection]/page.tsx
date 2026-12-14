@@ -35,8 +35,7 @@ export async function generateMetadata({
   const previewSize = services
     ?.flatMap(getFixedSizesFromService)
     .filter(
-      ({ id, width, height }) =>
-        id && width > (thumbnailWidth ?? 0) && width <= 1200 && height > 0 && height <= 1200,
+      ({ id, width, height }) => id && width > (thumbnailWidth ?? 0) && width <= 1200 && height > 0 && height <= 1200,
     )
     .sort((a, b) => b.width - a.width)[0];
 

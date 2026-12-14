@@ -1,6 +1,7 @@
 import { Link } from "@/i18n/navigation";
 import { getValue } from "@iiif/helpers";
 import { useLocale, useTranslations } from "next-intl";
+import { twMerge } from "tailwind-merge";
 import { AutoLanguage } from "../pages/AutoLanguage";
 import { CardImage } from "./CardImage";
 import {
@@ -11,7 +12,11 @@ import {
   stripCardMarkup,
 } from "./card-preview";
 
-export function CollectionCard({ collection, id }: { collection: CollectionCardItem; id?: string }) {
+export function CollectionCard({
+  collection,
+  id,
+  horizontal,
+}: { collection: CollectionCardItem; id?: string; horizontal?: boolean }) {
   const t = useTranslations();
   const locale = useLocale();
   const title = getValue(collection.label, { language: locale, fallbackLanguages: ["en", "nl"] }) || t("Untitled");
@@ -31,9 +36,12 @@ export function CollectionCard({ collection, id }: { collection: CollectionCardI
       id={id}
       href={getCollectionCardHref(collection)}
       aria-label={title}
-      className="cut-corners group flex h-full scroll-mt-24 flex-col bg-[var(--card-color)] text-black focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-black"
+      className={twMerge(
+        "cut-corners group flex h-full scroll-mt-24 flex-col bg-[var(--card-color)] text-black focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-black",
+        horizontal && "col-span-full sm:max-w-3xl sm:flex-row",
+      )}
     >
-      <CardImage src={getCardThumbnail(collection)} />
+      <CardImage src={getCardThumbnail(collection)} className={horizontal ? "sm:w-1/3" : undefined} />
       <div className="flex flex-1 flex-col break-words p-4 pb-6 sm:p-5 sm:pb-6">
         <h3 className="line-clamp-4 text-2xl font-bold leading-tight underline-offset-4 group-hover:underline group-focus-visible:underline lg:text-3xl">
           {title}

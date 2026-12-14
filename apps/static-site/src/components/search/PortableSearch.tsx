@@ -159,7 +159,7 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
   }
 
   return (
-    <div ref={anchor} className={docked ? undefined : "min-h-12 w-full"}>
+    <div data-portable-search="" ref={anchor} className={docked ? undefined : "min-h-12 w-full"}>
       <FocusScope contain={panelOpen}>
         <div
           {...modalProps}

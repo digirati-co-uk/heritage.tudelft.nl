@@ -10,7 +10,7 @@ function splitParagraphs(text: string) {
   const paragraphPattern = /<p(?:\s[^>]*)?>[\s\S]*?<\/p>/gi;
   const paragraphs = trimmed.match(paragraphPattern);
   if (paragraphs && !trimmed.replace(paragraphPattern, "").trim()) return paragraphs;
-  if (!/<[a-z][^>]*>/i.test(text)) return text.split(/\n\s*\n/);
+  if (!/<[a-z][^>]*>/i.test(text)) return trimmed.split(/\s*\n\s*/);
   return [text];
 }
 
@@ -32,19 +32,21 @@ export function ReadMore({
   const paragraphs = localized?.flatMap(splitParagraphs);
   if (!paragraphs?.length) return null;
 
-  const canExpand = first && label && paragraphs.length > previewSize;
+  // A single long opening paragraph can already fill a phone screen.
+  const visibleCount = (paragraphs[0]?.length ?? 0) > 450 ? 1 : previewSize;
+  const canExpand = first && label && paragraphs.length > visibleCount;
 
   return (
     <div className={`with-link ${className ?? ""}`}>
       <AutoLanguage {...props}>
         {{
-          [locale]: canExpand ? paragraphs.slice(0, previewSize) : paragraphs,
+          [locale]: canExpand ? paragraphs.slice(0, visibleCount) : paragraphs,
         }}
       </AutoLanguage>
       {canExpand ? (
         <>
           <div id={id} hidden={!isOpen} className="space-y-4">
-            <AutoLanguage {...props}>{{ [locale]: paragraphs.slice(previewSize) }}</AutoLanguage>
+            <AutoLanguage {...props}>{{ [locale]: paragraphs.slice(visibleCount) }}</AutoLanguage>
           </div>
           <button
             aria-controls={id}

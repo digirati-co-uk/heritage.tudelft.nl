@@ -4,7 +4,7 @@ import { FeaturedCollectionCardList } from "@/components/iiif/FeaturedCollection
 import { ReadMore } from "@/components/iiif/ReadMore";
 import { AutoLanguage } from "@/components/pages/AutoLanguage";
 import { PortableSearch } from "@/components/search/PortableSearch";
-import { getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
+import { getBasicMetadata, getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
 import { Link } from "@/i18n/navigation";
 import { loadCollection, loadSearchCollections } from "@/iiif";
 import { getValue } from "@iiif/helpers";
@@ -21,10 +21,12 @@ export async function generateMetadata({
   const { locale } = params;
   const { collection } = await loadCollection("featured");
   const defaults = getDefaultMetaMdx({ params: { locale } });
-  return {
+  return getBasicMetadata({
+    locale,
+    path: "/collections",
     title: makeTitle([getValue(collection?.label, { language: locale }), defaults.title]),
     description: getValue(collection?.summary, { language: locale }) || defaults.description,
-  };
+  });
 }
 
 export default async function Collections(props: {

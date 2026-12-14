@@ -21,6 +21,8 @@ export function FeaturedCollectionCarousel({ children, footer }: { children: Rea
   const count = Children.count(children);
   const [pages, setPages] = useState([0]);
   const [activePage, setActivePage] = useState(0);
+  // Keep the controls on one line even for long collections of cabinets.
+  const firstDot = Math.max(0, Math.min(activePage - 2, pages.length - 5));
 
   useEffect(() => {
     const list = ref.current;
@@ -88,11 +90,11 @@ export function FeaturedCollectionCarousel({ children, footer }: { children: Rea
       {pages.length > 1 || footer ? (
         <div
           className={
-            footer ? "mt-4 flex justify-end gap-4 sm:grid sm:grid-cols-[1fr_minmax(0,2fr)_1fr] sm:items-center" : "mt-4"
+            footer ? "mt-4 flex justify-end gap-4 sm:items-center md:grid md:grid-cols-[1fr_minmax(0,2fr)_1fr]" : "mt-4"
           }
         >
           {pages.length > 1 ? (
-            <div className="col-start-2 hidden items-center justify-center gap-3 sm:flex">
+            <div className="col-start-2 hidden items-center justify-center gap-3 sm:flex sm:max-md:mr-auto">
               <button
                 type="button"
                 aria-label={t("Previous collections")}
@@ -105,22 +107,25 @@ export function FeaturedCollectionCarousel({ children, footer }: { children: Rea
               </button>
               {count > 3 ? (
                 <div className="flex flex-wrap justify-center">
-                  {pages.map((offset, page) => (
-                    <button
-                      key={offset}
-                      type="button"
-                      aria-label={t("Collection page", { page: page + 1, total: pages.length })}
-                      aria-controls={id}
-                      aria-current={page === activePage ? "true" : undefined}
-                      onClick={() => goToPage(page)}
-                      className="flex size-11 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`rounded-full border border-black ${page === activePage ? "size-4 bg-black" : "size-3 bg-white"}`}
-                      />
-                    </button>
-                  ))}
+                  {pages.slice(firstDot, firstDot + 5).map((offset, index) => {
+                    const page = firstDot + index;
+                    return (
+                      <button
+                        key={offset}
+                        type="button"
+                        aria-label={t("Collection page", { page: page + 1, total: pages.length })}
+                        aria-controls={id}
+                        aria-current={page === activePage ? "true" : undefined}
+                        onClick={() => goToPage(page)}
+                        className="flex size-11 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`rounded-full border border-black ${page === activePage ? "size-4 bg-black" : "size-3 bg-white"}`}
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
               ) : null}
               <button

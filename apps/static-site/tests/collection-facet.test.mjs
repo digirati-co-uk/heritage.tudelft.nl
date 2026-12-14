@@ -7,14 +7,6 @@ test("collection facet searches groups, filters membership and links coloured ba
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    const documents = new Map();
-    page.on("response", async (response) => {
-      if (!response.url().includes("multi_search")) return;
-      const data = await response.json();
-      for (const result of data.results || []) {
-        for (const { document } of result.hits || []) documents.set(`/en/${document.slug}`, document);
-      }
-    });
     await page.goto(`${process.env.SITE_URL || "http://localhost:3000"}/en/search`);
     const search = page.getByRole("searchbox", { name: "Search in collections" });
     await search.waitFor();
@@ -37,15 +29,13 @@ test("collection facet searches groups, filters membership and links coloured ba
     const result = data.results[0];
     assert.ok(result.found > 0);
     assert.ok(result.hits.every(({ document }) => document.collectionSlugs.includes(selected)));
-    const article = page
-      .locator("article")
-      .filter({ has: page.locator('nav a[href="/en/collections/tresor"]') })
-      .first();
+    const hit = result.hits.find(({ document }) => document.partOf?.some((part) => part["hss:slug"] === selected));
+    assert.ok(hit, "the filtered response should include a Trésor breadcrumb");
+    const article = page.locator("article").filter({ has: page.locator(`h3 a[href="/en/${hit.document.slug}"]`) });
     const badge = article.locator("nav a").last();
     await badge.waitFor();
     assert.equal(await badge.evaluate((element) => getComputedStyle(element).backgroundColor), "rgb(59, 130, 246)");
-    const href = await article.locator("h3 a").getAttribute("href");
-    const parent = documents.get(href).partOf.at(-1);
+    const parent = hit.document.partOf.at(-1);
     assert.equal(await badge.getAttribute("href"), `/en/${parent["hss:slug"]}`);
     assert.equal(await badge.textContent(), parent.label.en?.[0] || Object.values(parent.label).flat()[0]);
     await facet.getByRole("checkbox", { name: /^Trésor / }).uncheck();

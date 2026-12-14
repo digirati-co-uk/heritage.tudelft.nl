@@ -19,6 +19,11 @@ body {
   scroll-behavior: smooth;
 }
 
+/* Leave enough scroll space to bring the last footer links above the docked search. */
+main:has([data-portable-search]) ~ footer {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
 .cut-corners {
   -webkit-clip-path: polygon(
     1rem 0,

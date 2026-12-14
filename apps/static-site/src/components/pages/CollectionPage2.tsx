@@ -165,7 +165,12 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
                     />
                   </section>
                 ) : (
-                  <CollectionCard key={item.id} id={anchor} collection={item} />
+                  <CollectionCard
+                    key={item.id}
+                    id={anchor}
+                    collection={item}
+                    horizontal={showNestedSections && collections.length - nestedCount === 1}
+                  />
                 ),
               )}
             </CardGrid>
