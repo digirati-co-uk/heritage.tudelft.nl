@@ -69,6 +69,37 @@ The public IIIF index, featured feed and hydrated detail pages share this list.
 The header and overview read the same feed. The search tree uses the breadcrumb
 paths in `collections/site/collection.json` for deeper levels.
 
+### Sorting collections
+
+For a manual top-level order, move the existing entries in `&featuredCollections`.
+For example, move `- collections/mgm` above `- collections/tresor` to put MGM
+first out of those two in both the navigation and the overview. Keep the other
+entries in the list. For a nested collection, arrange its IIIF `items` array in
+the desired order. File name prefixes are unnecessary.
+
+To override individual collections, add this entry under the existing `config`
+in `apps/iiif/.iiifrc-base.yml`, alongside `extract-thumbnail-local`.
+
+```yaml
+  collection-item-order:
+    language: nl
+    byCollection:
+      collections/mgm: label
+      collections/tresor: preserve
+      collections/museumcollectie: source
+```
+
+- `label` sorts by the preferred language (English by default), falling back to
+  the first available label. The build sets one order for both site languages.
+- `preserve` keeps the authored order.
+- `source` follows build input order, with slug or ID as a tie-breaker.
+
+Each key is the exact slug of the **parent** whose direct children should be
+sorted. Rules do not cascade. Unknown slugs or modes fail the build. Rebuild
+IIIF with `pnpm --filter @repo/iiif build` before rebuilding the site.
+
+### Collection descriptions and covers
+
 Use the collection label, summary and thumbnail in IIIF. Put the introductory
 paragraph first in each language's summary array. Extra paragraphs can be
 expanded on the overview. A collection with no digital objects can use an empty

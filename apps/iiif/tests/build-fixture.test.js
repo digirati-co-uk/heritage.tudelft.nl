@@ -89,12 +89,14 @@ test("cold and warm IIIF builds publish normalized labels and fresh metadata", a
     };
     await mkdir(join(cwd, "content/collections"));
     await writeFile(join(cwd, "content/collections/empty.json"), JSON.stringify(empty));
+    const archive = { ...empty, id: "https://example.org/archive", label: { nl: ["Archief"] } };
+    await writeFile(join(cwd, "content/collections/archive.json"), JSON.stringify(archive));
     await writeFile(join(cwd, "content/collections/parent.json"), JSON.stringify({
       "@context": empty["@context"],
       id: "https://example.org/parent",
       type: "Collection",
       label: { en: ["Parent"] },
-      items: [{ id: empty.id, type: "Collection", label: empty.label }],
+      items: [empty, archive].map(({ id, label }) => ({ id, type: "Collection", label })),
     }));
     const writeOcr = (text) =>
       writeFile(join(cwd, source, ocrPath), JSON.stringify({ text }));
@@ -103,7 +105,12 @@ test("cold and warm IIIF builds publish normalized labels and fresh metadata", a
       join(cwd, ".iiifrc.yml"),
       JSON.stringify({
         ...config,
+        config: {
+          ...config.config,
+          "collection-item-order": { language: "nl", byCollection: { "collections/parent": "label" } },
+        },
         collections: {
+          featured: { ...config.collections.featured, items: ["collections/empty", "collections/archive"] },
           index: { label: config.collections?.index?.label },
         },
         server: { url: "https://example.org/iiif" },
@@ -166,8 +173,11 @@ test("cold and warm IIIF builds publish normalized labels and fresh metadata", a
       assert.deepEqual(page.metadata, empty.metadata);
       assert.deepEqual(page.summary, empty.summary);
       assert.deepEqual(page.thumbnail, empty.thumbnail);
-      assert.equal(parent.items[0]["hss:slug"], "collections/empty");
-      assert.deepEqual(parent.items[0].thumbnail, empty.thumbnail);
+      const featured = await json("featured/collection.json");
+      const slugs = (collection) => collection.items.map((item) => item["hss:slug"]);
+      assert.deepEqual(slugs(parent), ["collections/archive", "collections/empty"]);
+      assert.deepEqual(slugs(featured), ["collections/empty", "collections/archive"]);
+      assert.deepEqual(parent.items[1].thumbnail, empty.thumbnail);
       const records = jsonl.trim().split("\n").map((line) => JSON.parse(line));
       const editorial = records.find((entry) => entry.slug === "collections/empty");
       assert.equal(editorial?.pageType, "Collection");
