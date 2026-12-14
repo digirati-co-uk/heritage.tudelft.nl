@@ -23,7 +23,7 @@ extract(
       const imageServiceLinks = join(api.build.filesDir, "meta", "image-service-links.json");
       // Write to disk.
       // This will be a Record<string, string[]> where the key is the Manifest Slug and the value is an array of image service IDs.
-      // We first need to flip this around to be a reverse mapping. Only one manifest per image service.
+      // Reverse the lookup so that we can connect canvases that share an image service.
       const reverseMapping = {};
       const links = [];
       for (const [manifestSlug, imageServicesItems] of Object.entries(temp)) {
@@ -52,33 +52,29 @@ extract(
 
       if (links.length) {
         const linkMapping = {};
-        for (const link of links) {
-          const manifests = reverseMapping[link];
-          for (const ctx of manifests) {
-            const manifest = ctx.manifest;
-            const toLink = [];
-            const toAdd = manifests.filter((m) => m !== ctx);
-            if (toAdd.length) {
-              for (const item of toAdd) {
-                const wasFound =
-                  (linkMapping[manifest] || []).find((i) => i.service === link) ||
-                  toLink.find((i) => i.service === item.service);
+        for (const service of links) {
+          const matches = reverseMapping[service];
+          for (const source of matches) {
+            for (const target of matches) {
+              if (source.manifest === target.manifest) continue;
 
-                if (!wasFound) {
-                  // Maybe this is wrong..
-                  if (manifest === item.manifest) continue;
-                  toLink.push({
-                    slug: item.manifest,
-                    service: link,
-                    canvasId: ctx.canvasId,
-                    targetCanvasId: item.canvasId,
-                  });
-                }
-              }
-              if (toLink.length) {
-                linkMapping[manifest] = linkMapping[manifest] || [];
-                linkMapping[manifest].push(...toLink);
-              }
+              const manifestLinks = (linkMapping[source.manifest] ||= []);
+              // The same photo can appear on multiple canvases in one exhibition.
+              const alreadyLinked = manifestLinks.some(
+                (link) =>
+                  link.service === service &&
+                  link.canvasId === source.canvasId &&
+                  link.slug === target.manifest &&
+                  link.targetCanvasId === target.canvasId,
+              );
+              if (alreadyLinked) continue;
+
+              manifestLinks.push({
+                slug: target.manifest,
+                service,
+                canvasId: source.canvasId,
+                targetCanvasId: target.canvasId,
+              });
             }
           }
         }

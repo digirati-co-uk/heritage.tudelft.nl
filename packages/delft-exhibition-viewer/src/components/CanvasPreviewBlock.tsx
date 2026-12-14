@@ -402,7 +402,9 @@ function CanvasPreviewBlockInner({
                       {canvas.seeAlso?.length ? <RenderSeeAlso resource={canvas.seeAlso[0]} /> : null}
                     </div>
                   ) : null}
-                  {steps.length === 0 ? <div>{objectLink?.component || null}</div> : null}
+                  {!hasCanvasAnnotations && objectLink?.component ? (
+                    <div className="px-8 pb-8">{objectLink.component}</div>
+                  ) : null}
                   {hasCanvasAnnotations ? (
                     <div className="flex flex-col gap-2 bg-InfoBlock text-InfoBlockText px-8 pb-8">
                       <h3 className="sticky top-0 bg-InfoBlock pb-4 font-mono delft-title">Annotations</h3>
