@@ -83,3 +83,22 @@ test("publication translations share a document with editorial memberships and a
   assert.deepEqual(dutch.full_label, { nl: ["Alleen Nederlands"] });
   assert.equal(dutch.year, undefined);
 });
+
+test("empty editorial collections remain searchable through their parent", () => {
+  const slug = "collections/study";
+  const record = {
+    id: "study",
+    slug,
+    type: "Collection",
+    totalItems: 0,
+    thumbnail: "https://example.org/study.jpg",
+  };
+  const parents = createCollectionParents(
+    [record],
+    [collection("collections/department", [slug]), collection(slug, [])],
+  );
+  const { documents } = prepareManifestDocuments([record], parents);
+  assert.equal(documents.length, 1);
+  assert.equal(documents[0].thumbnail, record.thumbnail);
+  assert.deepEqual(documents[0].collectionSlugs, [slug, "collections/department"]);
+});

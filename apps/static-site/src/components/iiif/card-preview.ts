@@ -18,7 +18,7 @@ export function getCollectionCardHref(collection: CollectionCardItem) {
   return collection["hss:slug"] ? `/${collection["hss:slug"]}` : collection.id;
 }
 
-export function getCardThumbnail(resource: Collection["items"][number]) {
+export function getCardThumbnail(resource: Collection | Collection["items"][number]) {
   const thumbnail = resource.thumbnail?.[0];
   const services = thumbnail && "service" in thumbnail ? (thumbnail.service ?? []) : [];
   const { best } = pickBestFromCandidates({ width: 800, height: 800 }, [

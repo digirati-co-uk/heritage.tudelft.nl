@@ -72,7 +72,7 @@ export const extractSearchRecord = extract(
           full_label: description.label,
           summary: getValue(description.summary),
           full_summary: description.summary || undefined,
-          thumbnail: meta.thumbnail?.id,
+          thumbnail: meta.thumbnail?.id ?? (resource.type === "Collection" ? description.thumbnail?.[0]?.id : undefined),
           url: meta.url,
           plaintext,
           totalItems: meta.totalItems,

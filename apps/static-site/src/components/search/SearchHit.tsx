@@ -88,7 +88,7 @@ export function SearchHit({
             <ResultText text={title} match={title === hit.label ? hit._highlightResult?.label : undefined} />
           </Link>
         </h3>
-        {hit.type === "Collection" && typeof hit.totalItems === "number" && (
+        {hit.type === "Collection" && typeof hit.totalItems === "number" && hit.totalItems > 0 && (
           <p className="mt-1 text-sm">{t("Items in collection", { count: hit.totalItems })}</p>
         )}
         {hit.objectType?.length ? <p className="mt-1 text-sm">{hit.objectType.join(" · ")}</p> : null}

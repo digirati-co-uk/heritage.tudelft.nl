@@ -77,6 +77,25 @@ test("cold and warm IIIF builds publish normalized labels and fresh metadata", a
       join(cwd, source, "demo/schema.json"),
       JSON.stringify({ identifier: "demo" }),
     );
+    const empty = {
+      "@context": "http://iiif.io/api/presentation/3/context.json",
+      id: "https://example.org/empty",
+      type: "Collection",
+      label: { nl: ["Studiecollectie"] },
+      summary: { nl: ["Een beschrijving"] },
+      metadata: [{ label: { en: ["Extent"] }, value: { nl: ["350"] } }],
+      thumbnail: [{ id: "https://example.org/collection.jpg", type: "Image", format: "image/jpeg" }],
+      items: [],
+    };
+    await mkdir(join(cwd, "content/collections"));
+    await writeFile(join(cwd, "content/collections/empty.json"), JSON.stringify(empty));
+    await writeFile(join(cwd, "content/collections/parent.json"), JSON.stringify({
+      "@context": empty["@context"],
+      id: "https://example.org/parent",
+      type: "Collection",
+      label: { en: ["Parent"] },
+      items: [{ id: empty.id, type: "Collection", label: empty.label }],
+    }));
     const writeOcr = (text) =>
       writeFile(join(cwd, source, ocrPath), JSON.stringify({ text }));
     await writeOcr("Initial OCR");
@@ -141,11 +160,20 @@ test("cold and warm IIIF builds publish normalized labels and fresh metadata", a
         join(cwd, "build/meta/search/manifests.jsonl"),
         "utf8",
       );
-      const record = jsonl
-        .trim()
-        .split("\n")
-        .map((line) => JSON.parse(line))
-        .find((entry) => entry.slug === "manifests/demo");
+      const page = await json("collections/empty/collection.json");
+      const parent = await json("collections/parent/collection.json");
+      assert.deepEqual(page.items, []);
+      assert.deepEqual(page.metadata, empty.metadata);
+      assert.deepEqual(page.summary, empty.summary);
+      assert.deepEqual(page.thumbnail, empty.thumbnail);
+      assert.equal(parent.items[0]["hss:slug"], "collections/empty");
+      assert.deepEqual(parent.items[0].thumbnail, empty.thumbnail);
+      const records = jsonl.trim().split("\n").map((line) => JSON.parse(line));
+      const editorial = records.find((entry) => entry.slug === "collections/empty");
+      assert.equal(editorial?.pageType, "Collection");
+      assert.equal(editorial.totalItems, 0);
+      assert.equal(editorial.thumbnail, empty.thumbnail[0].id);
+      const record = records.find((entry) => entry.slug === "manifests/demo");
       assert.equal(record?.label, "Demo");
       assert.deepEqual(record.full_label, label);
       assert.equal(record.pageType, "Object");

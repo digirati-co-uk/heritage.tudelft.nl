@@ -14,7 +14,7 @@ import { ManifestCardGrid } from "../iiif/ManifestCardGrid";
 import { ReadMore } from "../iiif/ReadMore";
 import { RelatedPublicationCard } from "../iiif/RelatedPublicationCard";
 import { SharingAndViewingLinks } from "../iiif/SharingAndViewingLinks";
-import { getCollectionCardHref, isShortDescription } from "../iiif/card-preview";
+import { getCardThumbnail, getCollectionCardHref, isShortDescription } from "../iiif/card-preview";
 import { AutoLanguage } from "./AutoLanguage";
 
 export async function CollectionPage2(props: { collection: Collection; slug: string; hasCover: boolean }) {
@@ -23,6 +23,11 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
   const { collection } = props;
   const summary = collection.summary ?? collection.metadata?.find(isShortDescription)?.value;
   const items = collection.items ?? [];
+  const empty = items.length === 0;
+  const thumbnail = empty && !props.hasCover ? getCardThumbnail(collection) : undefined;
+  const description = empty
+    ? collection.metadata?.find(({ label }) => label.en?.includes("Description") || label.nl?.includes("Beschrijving"))
+    : undefined;
   const manifests = items.filter((item) => item.type === "Manifest");
   const Heading = props.hasCover ? "h2" : "h1";
   const cards = items.filter((item) => item.type === "Collection");
@@ -70,6 +75,7 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
           >
             <AutoLanguage>{collection.label}</AutoLanguage>
           </Heading>
+          {thumbnail && <img src={thumbnail} alt="" className="cut-corners mb-6 max-h-[50svh] max-w-full" />}
           {summary ? (
             <ReadMore
               className="with-link space-y-4 break-words text-xl"
@@ -83,6 +89,13 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
               {summary}
             </ReadMore>
           ) : null}
+          {description && (
+            <div className="with-link mt-6 space-y-4 break-words text-xl">
+              <AutoLanguage lines html>
+                {description.value}
+              </AutoLanguage>
+            </div>
+          )}
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           {showContents ? (
@@ -92,7 +105,7 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
             />
           ) : null}
           <CollectionMetadata
-            metadata={collection.metadata?.filter((entry) => !isShortDescription(entry))}
+            metadata={collection.metadata?.filter((entry) => entry !== description && !isShortDescription(entry))}
             className="cut-corners bg-[var(--card-color)] p-6 text-black"
           />
           <SharingAndViewingLinks
