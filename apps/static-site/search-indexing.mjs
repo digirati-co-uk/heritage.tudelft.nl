@@ -1,8 +1,110 @@
+import { createHash } from "node:crypto";
+import { readFile, readdir } from "node:fs/promises";
+import { join, relative, sep } from "node:path";
 import {
   exhibitionsCollection,
   illustrationsCollection,
   searchYear,
 } from "../iiif/helpers/search-fields.js";
+
+export function parseJsonLines(data) {
+  return data.split("\n").filter((line) => line.trim()).map((line) => JSON.parse(line));
+}
+
+export function documentIds(documents) {
+  const ids = new Set();
+  for (const { id } of documents) {
+    if (typeof id !== "string" || !id.trim() || ids.has(id)) {
+      throw new Error(`Search documents must have non-empty, unique IDs. Invalid ID: ${id}`);
+    }
+    ids.add(id);
+  }
+  return ids;
+}
+
+export function planStaleDocuments(indexed, expected) {
+  const stale = [...indexed].filter((id) => !expected.has(id));
+  const limit = Math.min(100, Math.ceil(indexed.size * 0.1));
+  if (stale.length && (stale.length > limit || stale.length === indexed.size)) {
+    throw new Error(
+      `Refusing to remove ${stale.length} of ${indexed.size} existing search documents (limit ${limit}, with at least one existing ID retained). Verify the source or rebuild into a new collection.`,
+    );
+  }
+  return stale;
+}
+
+export async function readCompleteIIIFIndex(directory) {
+  const marker = JSON.parse(await readFile(join(directory, "meta/build.json"), "utf8"));
+  if (marker.mode !== "full" || !marker.completedAt || !Array.isArray(marker.files)) {
+    throw new Error("Search indexing requires a completed full IIIF build.");
+  }
+
+  const inventory = new Map(marker.files.map((file) => [file.path, file]));
+  const readVerified = async (path) => {
+    const contents = await readFile(join(directory, path));
+    const file = inventory.get(path);
+    if (file?.bytes !== contents.length || file.sha256 !== createHash("sha256").update(contents).digest("hex")) {
+      throw new Error(`IIIF output ${path} does not match meta/build.json. Run a full IIIF build again.`);
+    }
+    return contents.toString("utf8");
+  };
+  const [schemaJson, recordsJsonl, manifestsJson] = await Promise.all([
+    readVerified("meta/search/manifests.schema.json"),
+    readVerified("meta/search/manifests.jsonl"),
+    readVerified("manifests/collection.json"),
+  ]);
+
+  const records = parseJsonLines(recordsJsonl);
+  documentIds(records);
+  const manifestSlugs = new Set();
+  const collectionSlugs = new Set();
+  for (const { type, slug } of records) {
+    const parts = typeof slug === "string" ? slug.split("/") : [];
+    if (!parts.length || parts.some((part) => !part || part === "." || part === ".." || part.includes("\\"))) {
+      throw new Error(`Invalid IIIF search record slug: ${slug}`);
+    }
+    const slugs = type === "Manifest" ? manifestSlugs : type === "Collection" ? collectionSlugs : null;
+    if (!slugs || slugs.has(slug)) throw new Error(`Unexpected or duplicate IIIF search record: ${slug}`);
+    slugs.add(slug);
+  }
+  const manifests = JSON.parse(manifestsJson).items;
+  const listedSlugs = Array.isArray(manifests)
+    ? new Set(manifests.map((item) => item["hss:slug"]))
+    : new Set();
+  if (!manifestSlugs.size || manifestSlugs.size !== marker.resources?.manifests ||
+      manifests?.length !== manifestSlugs.size || listedSlugs.size !== manifestSlugs.size ||
+      [...listedSlugs].some((slug) => !manifestSlugs.has(slug))) {
+    throw new Error("Search records do not cover the full IIIF manifest list.");
+  }
+
+  const collections = await Promise.all([...collectionSlugs].map(async (slug) =>
+    JSON.parse(await readVerified(`${slug}/collection.json`)),
+  ));
+  return { schema: JSON.parse(schemaJson), records, collections };
+}
+
+export async function readCompletePublications(directory) {
+  const contentDirectory = join(directory, "content");
+  const sources = await readdir(contentDirectory, { recursive: true, withFileTypes: true });
+  const paths = new Set(sources
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".mdx"))
+    .map((entry) => relative(contentDirectory, join(entry.parentPath, entry.name)).split(sep).join("/"))
+    .filter((path) => path.startsWith("publications/")));
+  const publicationsPath = join(directory, ".contentlayer/generated/Publication/_index.json");
+  let publications;
+  try {
+    publications = JSON.parse(await readFile(publicationsPath, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT" && paths.size === 0) return [];
+    throw new Error("Could not read generated publications. Run pnpm build:content.", { cause: error });
+  }
+
+  if (!Array.isArray(publications) || publications.length !== paths.size ||
+      publications.some((entry) => !entry?.id || !entry.lang || !entry.title || !paths.delete(entry._id))) {
+    throw new Error("Generated publications do not match the publication sources. Run pnpm build:content.");
+  }
+  return publications;
+}
 
 /**
  * Find every parent instead of using a result's single display breadcrumb.
@@ -42,7 +144,7 @@ function expandMemberships(slugs, parents) {
   return [...memberships];
 }
 
-export function prepareManifestDocuments(records, parents) {
+export function prepareManifestDocuments(records, parents, exhibitionCollections = {}) {
   const documents = [];
   const excludedIds = [];
   for (const record of records) {
@@ -56,6 +158,14 @@ export function prepareManifestDocuments(records, parents) {
       : record.pageType === "Exhibition" || collectionSlugs.includes(exhibitionsCollection)
         ? "Exhibition"
         : "Object";
+    if (pageType === "Exhibition") {
+      const id = record.slug.replace(/^manifests\//, "");
+      if (Object.hasOwn(exhibitionCollections, id)) {
+        for (const slug of expandMemberships(exhibitionCollections[id], parents)) {
+          if (slug.startsWith("collections/") && !collectionSlugs.includes(slug)) collectionSlugs.push(slug);
+        }
+      }
+    }
     const includesIllustrations = collectionSlugs.includes(illustrationsCollection);
     const publicMemberships = collectionSlugs.filter((slug) => slug !== illustrationsCollection);
     if (

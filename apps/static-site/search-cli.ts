@@ -10,12 +10,19 @@ import { Command } from "commander";
 import Typesense, { Errors } from "typesense";
 import type { CollectionFieldSchema } from "typesense/lib/Typesense/Collection.js";
 import type { CollectionCreateSchema } from "typesense/lib/Typesense/Collections.js";
+import type { ImportResponse } from "typesense/lib/Typesense/Documents.js";
 import { fullSummaryField, searchFacetFields } from "../iiif/helpers/search-fields.js";
 import {
   createCollectionParents,
+  documentIds,
+  parseJsonLines,
+  planStaleDocuments,
   prepareManifestDocuments,
   preparePublicationDocuments,
+  readCompleteIIIFIndex,
+  readCompletePublications,
 } from "./search-indexing.mjs";
+import exhibitionCollections from "./src/exhibition-collections.json" with { type: "json" };
 
 const IIIF_DIRECTORY = resolve(cwd(), "../iiif/build");
 const IIIF_SOURCE_DIRECTORY = resolve(cwd(), "../iiif");
@@ -75,28 +82,6 @@ function createLogger(isCI = false): Logger {
   };
 }
 
-async function readJsonFile(path: string): Promise<any> {
-  try {
-    const content = await readFile(path, "utf-8");
-    return JSON.parse(content);
-  } catch (error) {
-    throw new Error(`Failed to read JSON file ${path}: ${error}`);
-  }
-}
-
-async function readPublications(): Promise<any[]> {
-  const publicationsPath = join(
-    cwd(),
-    ".contentlayer/generated/Publication/_index.json",
-  );
-
-  if (!existsSync(publicationsPath)) {
-    return [];
-  }
-
-  return readJsonFile(publicationsPath);
-}
-
 const indexedFields = [...searchFacetFields, fullSummaryField];
 
 function fieldMatches(
@@ -111,20 +96,26 @@ function fieldMatches(
 }
 
 async function indexManifests(options: {
-  recreate?: boolean;
+  createOnly?: boolean;
   allowErrors?: boolean;
   silent?: boolean;
 }): Promise<void> {
   const logger = createLogger(options.silent);
 
+  if (!/^[a-zA-Z0-9_-]+$/.test(MANIFESTS_INDEX_NAME)) {
+    throw new Error("Search collection names must contain only letters, digits, hyphens or underscores.");
+  }
+  if (options.createOnly && options.allowErrors) {
+    throw new Error("A replacement collection requires every document to import successfully.");
+  }
   logger.info("Starting manifest indexing...");
 
-  const [schema, data, publications]: [CollectionCreateSchema, string, any[]] =
-    await Promise.all([
-      readJsonFile(join(IIIF_DIRECTORY, "meta/search/manifests.schema.json")),
-      readFile(join(IIIF_DIRECTORY, "meta/search/manifests.jsonl"), "utf-8"),
-      readPublications(),
-    ]);
+  const [input, publications] = await Promise.all([
+    readCompleteIIIFIndex(IIIF_DIRECTORY),
+    readCompletePublications(cwd()),
+  ]);
+  const { records, collections: generatedCollections } = input;
+  const schema: CollectionCreateSchema = input.schema;
   const generatedFields = indexedFields.map((field) => {
     const generated = schema.fields?.find(({ name }) => name === field.name);
     if (!generated || !fieldMatches(generated, field)) {
@@ -135,38 +126,39 @@ async function indexManifests(options: {
     return generated;
   });
 
-  const records = data
-    .split("\n")
-    .filter((line) => line.trim())
-    .map((line) => JSON.parse(line));
-  const generatedCollections = await Promise.all(
-    records
-      .filter(({ type }) => type === "Collection")
-      .map(({ slug }) => readJsonFile(join(IIIF_DIRECTORY, slug, "collection.json"))),
-  );
   const parents = createCollectionParents(records, generatedCollections);
-  const { documents, excludedIds } = prepareManifestDocuments(records, parents);
-  const publicationDocs = preparePublicationDocuments(publications, parents);
+  const { documents } = prepareManifestDocuments(records, parents, exhibitionCollections);
+  const allDocuments = [...documents, ...preparePublicationDocuments(publications, parents)];
+  if (!documents.length) throw new Error("The IIIF build produced no searchable documents.");
+  const expectedIds = documentIds(allDocuments);
 
-  const collections = await client.collections().retrieve();
-  const currentSchema = collections.find(
-    (c) => c.name === MANIFESTS_INDEX_NAME,
-  );
-  const collection = client.collections(MANIFESTS_INDEX_NAME);
-  if (!currentSchema || options.recreate) {
-    if (currentSchema) {
-      logger.info(`Recreating collection '${MANIFESTS_INDEX_NAME}'`);
-      await collection.delete();
-    }
+  const currentSchema = await client.collections(MANIFESTS_INDEX_NAME).retrieve().catch((error) => {
+    if (error instanceof Errors.ObjectNotFound) return undefined;
+    throw error;
+  });
+  if (currentSchema && options.createOnly) {
+    throw new Error(`Collection '${MANIFESTS_INDEX_NAME}' already exists. Choose a new name for the rebuild.`);
+  }
+  // Use the physical collection throughout the run, including when invoked through an alias.
+  const collection = client.collections(currentSchema?.name ?? MANIFESTS_INDEX_NAME);
+  let staleIds: string[] = [];
+  if (!currentSchema) {
     logger.info(`Creating collection '${MANIFESTS_INDEX_NAME}'`);
     await client.collections().create({ ...schema, name: MANIFESTS_INDEX_NAME });
   } else {
+    const exported = await collection.documents().export({ include_fields: "id" });
+    const indexedIds = documentIds(parseJsonLines(exported));
+    if (indexedIds.size !== currentSchema.num_documents) {
+      throw new Error("The Typesense document export differs from the collection count. Retry after other indexing finishes.");
+    }
+    staleIds = planStaleDocuments(indexedIds, expectedIds);
+
     const missingFields: CollectionFieldSchema[] = [];
     for (const field of indexedFields) {
       const currentField = currentSchema.fields?.find(({ name }) => name === field.name);
       if (currentField && !fieldMatches(currentField, field)) {
         throw new Error(
-          `Typesense field '${field.name}' has an incompatible schema. Recreate the search collection with --recreate.`,
+          `Typesense field '${field.name}' has an incompatible schema. Rebuild into a new collection with --create-only.`,
         );
       }
     }
@@ -181,53 +173,50 @@ async function indexManifests(options: {
     }
   }
 
-  const allDocuments = [...documents, ...publicationDocs];
-  const failedIds = new Set<string>();
-  if (allDocuments.length) {
-    try {
-      await collection.documents().import(allDocuments, { action: "upsert" });
-    } catch (error) {
-      if (!(error instanceof Errors.ImportError) || !Array.isArray(error.importResults)) {
-        throw error;
-      }
-      error.importResults.forEach((result, index) => {
-        if (result.success) return;
-        const document = allDocuments[index];
-        if (document) failedIds.add(document.id);
-        logger.error(`Failed to import ${document?.slug ?? "document"}: ${result.error}`);
-      });
-      if (!options.allowErrors) throw error;
+  let results: ImportResponse[];
+  try {
+    results = await collection.documents().import(allDocuments, {
+      action: "upsert",
+      dirty_values: "reject",
+    });
+  } catch (error) {
+    if (!(error instanceof Errors.ImportError) || !Array.isArray(error.importResults)) throw error;
+    results = error.importResults;
+  }
+  if (results.length !== allDocuments.length || results.some(({ success }) => typeof success !== "boolean")) {
+    throw new Error("Typesense did not confirm the outcome of every document import.");
+  }
+  let failures = 0;
+  for (const [index, result] of results.entries()) {
+    if (!result.success) {
+      failures++;
+      logger.error(`Failed to import ${allDocuments[index].slug}: ${result.error}`);
     }
   }
+  if (failures) {
+    const message = `${failures} document imports failed. Skipped stale document cleanup.`;
+    if (!options.allowErrors) throw new Error(message);
+    logger.warn(message);
+    return;
+  }
 
-  if (currentSchema && !options.recreate) {
-    // Keep the legacy hits for any publication whose replacement could not be imported.
-    const legacyIds = [];
-    for (const publication of publicationDocs) {
-      if (failedIds.has(publication.id)) continue;
-      const id = publication.slug.slice("publications/".length);
-      legacyIds.push(`en/${id}`, `nl/${id}`);
-    }
-    const staleIds = [];
-    for (const id of new Set([...excludedIds, ...legacyIds])) {
-      // A literal backtick cannot be represented inside a Typesense ID filter.
-      if (id === "*" || id.includes("\`")) {
-        try {
-          await collection.documents(encodeURIComponent(id)).delete();
-        } catch (error) {
-          if (!(error instanceof Errors.ObjectNotFound)) throw error;
-        }
-      } else {
-        staleIds.push(id);
+  // Dot segments would be normalized by the HTTP client, so use an exact filter for those two IDs.
+  let removed = 0;
+  for (const id of staleIds) {
+    if (id === "." || id === "..") {
+      const result = await collection.documents().delete({ filter_by: `id:=\`${id}\`` });
+      removed += result.num_deleted;
+    } else {
+      try {
+        await collection.documents(encodeURIComponent(id)).delete();
+        removed++;
+      } catch (error) {
+        if (!(error instanceof Errors.ObjectNotFound)) throw error;
       }
-    }
-    for (let offset = 0; offset < staleIds.length; offset += 100) {
-      const ids = staleIds.slice(offset, offset + 100).map((id) => `\`${id}\``);
-      await collection.documents().delete({ filter_by: `id:=[${ids.join(",")}]` });
     }
   }
   logger.success(
-    `Imported ${allDocuments.length - failedIds.size} documents into '${MANIFESTS_INDEX_NAME}' collection`,
+    `Imported ${allDocuments.length} documents into '${MANIFESTS_INDEX_NAME}' and removed ${removed} stale documents`,
   );
 }
 
@@ -344,10 +333,10 @@ program
 program
   .command("index-manifests")
   .description("Index manifests and publications into Typesense")
-  .option("--recreate", "Recreate the index from scratch", false)
+  .option("--create-only", "Build into a new collection and fail if the target already exists", false)
   .option(
     "--allow-errors",
-    "Continue indexing even if some documents fail",
+    "Allow partial import success and skip stale document cleanup if any document fails",
     false,
   )
   .option("--silent", "Run in CI mode with minimal output", false)

@@ -44,6 +44,12 @@ function texts(languageMap) {
     .filter(Boolean);
 }
 
+export function searchMetadataText(metadata) {
+  return (metadata || []).map(({ label, value }) =>
+    [...new Set([...texts(label), ...texts(value)])].join(" "),
+  ).filter(Boolean).join("\n");
+}
+
 export function searchMetadata(metadata, navDate) {
   const objectTypes = new Map();
   let primaryYear;

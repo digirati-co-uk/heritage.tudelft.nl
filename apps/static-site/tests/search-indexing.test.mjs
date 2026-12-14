@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   createCollectionParents,
+  documentIds,
+  planStaleDocuments,
   prepareManifestDocuments,
   preparePublicationDocuments,
 } from "../search-indexing.mjs";
@@ -101,4 +103,44 @@ test("empty editorial collections remain searchable through their parent", () =>
   assert.equal(documents.length, 1);
   assert.equal(documents[0].thumbnail, record.thumbnail);
   assert.deepEqual(documents[0].collectionSlugs, [slug, "collections/department"]);
+});
+
+test("cleanup is bounded by the original index size and retains existing documents", () => {
+  const indexed = new Set(Array.from({ length: 20 }, (_, i) => `id-${i}`));
+  const expected = new Set([...indexed].slice(0, 18));
+  assert.deepEqual(planStaleDocuments(indexed, expected), ["id-18", "id-19"]);
+  expected.delete("id-17");
+  for (let i = 0; i < 100; i++) expected.add(`new-${i}`);
+  assert.throws(() => planStaleDocuments(indexed, expected), /remove 3 of 20/);
+  assert.throws(() => planStaleDocuments(new Set(["old"]), new Set(["new"])), /retained/);
+  const large = new Set(Array.from({ length: 2000 }, (_, i) => `id-${i}`));
+  assert.throws(() => planStaleDocuments(large, new Set([...large].slice(101))), /limit 100/);
+  assert.deepEqual(planStaleDocuments(new Set(), expected), []);
+});
+
+test("duplicate or invalid IDs cannot form an index or deletion snapshot", () => {
+  assert.deepEqual(documentIds([{ id: "object" }, { id: "publications/article" }]),
+    new Set(["object", "publications/article"]));
+  assert.throws(() => documentIds([{ id: "object" }, { id: "object" }]), /unique IDs/);
+  assert.throws(() => documentIds([{ id: "" }]), /unique IDs/);
+});
+
+test("editorial exhibitions match collection and ancestor searches without changing their original path", () => {
+  const exhibition = {
+    id: "exhibition",
+    type: "Manifest",
+    slug: "manifests/exhibition",
+    collections: ["collections/exhibitions"],
+  };
+  const object = { id: "object", type: "Manifest", slug: "manifests/object" };
+  const parents = createCollectionParents([exhibition, object], [
+    { "hss:slug": "collections/museum", items: [{ "hss:slug": "collections/cabinet" }] },
+  ]);
+  const { documents } = prepareManifestDocuments([exhibition, object], parents, {
+    exhibition: ["collections/cabinet", "collections/museum"],
+    object: ["collections/cabinet"],
+  });
+  assert.deepEqual(documents[0].collectionSlugs, ["collections/exhibitions", "collections/cabinet", "collections/museum"]);
+  assert.equal(documents[0].slug, "exhibitions/exhibition");
+  assert.deepEqual(documents[1].collectionSlugs, []);
 });

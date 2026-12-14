@@ -5,12 +5,10 @@ on:
     branches:
       - main
   workflow_dispatch:
-    inputs:
-      rebuild-index:
-        description: "Rebuild search index"
-        required: true
-        default: false
-        type: boolean
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -83,15 +81,14 @@ jobs:
           NEXT_PUBLIC_TYPESENSE_HOST: 63flhve71t2un5xgp.a1.typesense.net
           NEXT_PUBLIC_TYPESENSE_PORT: 443
           NEXT_PUBLIC_TYPESENSE_PROTOCOL: https
-          NEXT_PUBLIC_TYPESENSE_COLLECTION_NAME: production-manifests
+          NEXT_PUBLIC_TYPESENSE_COLLECTION_NAME: ${{ vars.TYPESENSE_PRODUCTION_COLLECTION || 'production-manifests' }}
 
       - name: Build IIIF Search
         working-directory: apps/static-site
-        run: |
-          node search-cli.ts index-manifests ${{ github.event.inputs.rebuild-index && '--recreate' || '' }}
+        run: node search-cli.ts index-manifests
         env:
           TYPESENSE_API_KEY: ${{ secrets.TYPESENSE_ADMIN_API_KEY }}
           TYPESENSE_HOST: 63flhve71t2un5xgp.a1.typesense.net
           TYPESENSE_PORT: 443
           TYPESENSE_PROTOCOL: https
-          TYPESENSE_COLLECTION_NAME: production-manifests
+          TYPESENSE_COLLECTION_NAME: ${{ vars.TYPESENSE_PRODUCTION_COLLECTION || 'production-manifests' }}

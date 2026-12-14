@@ -114,12 +114,22 @@ test("MGM cabinet pagination stays on one line and reaches the last page", async
     await page.goto(`${origin}/en/collections/mgm-minerals`, { waitUntil: "networkidle" });
     const section = page.locator("#mgm-minerals-by-cabinet");
     const next = section.getByRole("button", { name: "Next collections" });
-    const dots = section.getByRole("button", { name: /Collection page/ });
+
     await next.waitFor();
     for (const width of [640, 768, 1360]) {
       await page.setViewportSize({ width, height: 900 });
-      await dots.first().waitFor();
-      assert.equal(await dots.evaluateAll((els) => new Set(els.map((el) => el.offsetTop)).size), 1);
+      // ResizeObserver replaces the dot buttons as page offsets change. Read the live row in one frame.
+      await section
+        .getByRole("button", { name: `Collection page 1 of ${width < 1024 ? 14 : 9}`, exact: true })
+        .waitFor();
+      const tops = await section.evaluate((el) =>
+        Array.from(
+          el.querySelectorAll('button[aria-label^="Collection page "]'),
+          (dot) => dot.getBoundingClientRect().top,
+        ),
+      );
+      assert.equal(tops.length, 5);
+      assert.equal(new Set(tops).size, 1);
     }
     for (let i = 2; i <= 9; i++) {
       await next.click();

@@ -41,6 +41,10 @@ test("cold and warm IIIF builds publish normalized labels and fresh metadata", a
           label: { nl: ["Datering"] },
           value: { nl: ["1850 – 1875"] },
         },
+        {
+          label: { en: ["Provenance"], nl: ["Herkomst"] },
+          value: { en: ["North archive", "Workshop"], nl: ["Noordelijk archief"] },
+        },
       ],
       thumbnail: [
         {
@@ -183,12 +187,14 @@ test("cold and warm IIIF builds publish normalized labels and fresh metadata", a
       assert.equal(editorial?.pageType, "Collection");
       assert.equal(editorial.totalItems, 0);
       assert.equal(editorial.thumbnail, empty.thumbnail[0].id);
+      assert.match(editorial.plaintext, /Extent 350/);
       const record = records.find((entry) => entry.slug === "manifests/demo");
       assert.equal(record?.label, "Demo");
       assert.deepEqual(record.full_label, label);
       assert.equal(record.pageType, "Object");
       assert.deepEqual(record.objectType, ["Painting", "Afbeelding"]);
       assert.equal(record.year, 1850);
+      assert.match(record.plaintext, /Provenance Herkomst North archive Workshop Noordelijk archief/);
     };
 
     await build();

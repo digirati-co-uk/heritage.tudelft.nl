@@ -116,7 +116,9 @@ Collection thumbnails remain available on cards.
 Use **Show on collection pages** in the publication editor to associate an article
 with specific collections. These selections are saved as `relatedCollections` in
 front matter. Both translations share the association. A parent page lists the
-article only when the parent is selected. Search also includes ancestor scopes.
+article only when the parent is selected. Use the
+[collection relationships guide](apps/static-site/relationships.md) to link
+exhibitions. Search includes ancestor scopes for both types of related content.
 
 ## 🔎 Running search locally
 
@@ -157,41 +159,29 @@ and `TYPESENSE_COLLECTION_NAME=manifests`. Set those non-`NEXT_PUBLIC`
 variables before running the same commands if you need to target another
 Typesense server.
 
-Before updating the index, rebuild the generated data that should be indexed:
+Run these commands from the monorepo root to refresh the local index.
 
 ```sh
-# From the monorepo root:
 pnpm --filter @repo/iiif run build
-
-# If publication content changed:
-cd apps/static-site
-pnpm run build:content
+pnpm --filter static-site run build:content
+pnpm --filter static-site run search:manifests
 ```
 
-Then update the local `manifests` collection:
-
-```sh
-cd apps/static-site
-pnpm run search:manifests
-```
-
-Use `--recreate` when the schema changed or when you want a clean rebuild of
-the collection:
-
-```sh
-pnpm run search:manifests --recreate
-```
-
-The importer adds missing compatible facet fields to an existing index.
-Recreate the **local** index for a clean check of deleted or renamed records.
-Recreation deletes the target index before importing. Verify the target first.
+After a successful import the CLI removes stale records automatically. If the
+input is incomplete, too many records would disappear or the schema is
+incompatible, check the build before retrying. For a clean rebuild use a fresh
+collection name and `--create-only`. The previous index stays available until
+you switch the site over. See [search indexing and recovery](apps/static-site/SEARCH.md)
+for the full procedure and preview settings.
 
 For acceptance checks, run the following from `apps/static-site` with the local
 site, IIIF server and Typesense index running. Set `SITE_URL` for a different port.
 
 ```sh
+bun test tests/collection-relationships.test.js
+pnpm exec playwright install chromium webkit
 SITE_URL=http://localhost:3000 node --test tests/*.test.mjs
-# Repeat the touch regression in WebKit after installing it with pnpm exec playwright install webkit
+# Repeat the touch regression in WebKit
 SITE_URL=http://localhost:3000 TEST_WEBKIT=1 node --test tests/exhibition-navigation.test.mjs
 ```
 

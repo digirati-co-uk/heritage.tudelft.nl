@@ -6,6 +6,7 @@ import {
   fullSummaryField,
   searchFacetFields,
   searchMetadata,
+  searchMetadataText,
 } from "../helpers/search-fields.js";
 
 export const extractSearchRecord = extract(
@@ -51,7 +52,7 @@ export const extractSearchRecord = extract(
     const meta = await api.meta.value;
     const collections = meta.partOfCollections || [];
     const description = resource.vault?.get(resource.id) || api.resource;
-    const plaintext = (description.metadata || []).map((i) => getValue(i.value)).join(" ");
+    const plaintext = searchMetadataText(description.metadata);
     const pageType = resource.type === "Collection"
       ? "Collection"
       : collections.some((collection) => collection.slug === exhibitionsCollection)
