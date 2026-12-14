@@ -2,12 +2,15 @@ import type { InternationalString } from "@iiif/presentation-3";
 
 // This is the code for configuring facets.
 export const facetConfig = {
-  exclude: ["contributor"],
+  exclude: ["format"],
 
   order: ["exampleOfWork", "material"],
 
   metadata: {
     // Override labels.
+    contributor: {
+      label: { en: ["Maker"], nl: ["Maker"] },
+    },
     exampleOfWork: {
       label: { en: ["Object name"], nl: ["Objectnaam"] },
     },
