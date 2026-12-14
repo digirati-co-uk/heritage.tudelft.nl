@@ -4,7 +4,7 @@ import { CollectionPage2 } from "@/components/pages/CollectionPage2";
 import { PortableSearch } from "@/components/search/PortableSearch";
 import { baseURL, getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
 import { loadCollection, loadSearchCollections } from "@/iiif";
-import { getValue } from "@iiif/helpers";
+import { getFixedSizesFromService, getValue } from "@iiif/helpers";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -28,7 +28,18 @@ export async function generateMetadata({
       fallbackLanguages: ["nl", "en"],
     }) ?? defaultMeta.description;
   const title = makeTitle([collTitle, defaultMeta.title]);
-  const url = `/collections/${collectionId}`;
+  const thumbnail = collection?.thumbnail?.find(({ id }) => id);
+  const thumbnailWidth = thumbnail && "width" in thumbnail ? thumbnail.width : undefined;
+  const thumbnailHeight = thumbnail && "height" in thumbnail ? thumbnail.height : undefined;
+  const services = thumbnail && "service" in thumbnail ? thumbnail.service : undefined;
+  const previewSize = services
+    ?.flatMap(getFixedSizesFromService)
+    .filter(
+      ({ id, width, height }) =>
+        id && width > (thumbnailWidth ?? 0) && width <= 1200 && height > 0 && height <= 1200,
+    )
+    .sort((a, b) => b.width - a.width)[0];
+
   return {
     metadataBase: new URL(baseURL),
     description: description,
@@ -38,16 +49,16 @@ export async function generateMetadata({
       siteName: defaultMeta.title,
       title: title,
       type: "website",
-      url: url,
-      images: collection?.thumbnail?.[0]?.id
-        ? [collection.thumbnail[0].id]
-        : [
-            {
-              url: defaultMeta.image ?? "",
-              width: defaultMeta.imageWidth,
-              height: defaultMeta.imageHeight,
-            },
-          ],
+      url: `/${locale}/${slug}`,
+      images: [
+        {
+          url: previewSize
+            ? `${previewSize.id}/full/${previewSize.width},${previewSize.height}/0/default.jpg`
+            : (thumbnail?.id ?? defaultMeta.image ?? ""),
+          width: previewSize?.width ?? (thumbnail ? thumbnailWidth : defaultMeta.imageWidth),
+          height: previewSize?.height ?? (thumbnail ? thumbnailHeight : defaultMeta.imageHeight),
+        },
+      ],
     },
   };
 }
