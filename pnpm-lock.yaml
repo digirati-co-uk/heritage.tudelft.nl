@@ -29,6 +29,7 @@ overrides:
   '@page-blocks/web-components': https://pkg.pr.new/@page-blocks/web-components@7f5aaad
 
 patchedDependencies:
+  '@contentlayer/cli@0.3.4': fd93d6cd2ef95c507a297b11927f34076a324ac654d464428523f8db02c6bca1
   '@iiif/helpers@4.0.5': cda70b874f890f23564a4ee105f88c5986b27dcd5331217efdfe942ce747d456
 
 importers:
@@ -7268,7 +7269,7 @@ snapshots:
       react-dom: 19.2.2(react@19.2.2)
       react-is: 17.0.2
 
-  '@contentlayer/cli@0.3.4(esbuild@0.18.20)(supports-color@7.2.0)':
+  '@contentlayer/cli@0.3.4(patch_hash=fd93d6cd2ef95c507a297b11927f34076a324ac654d464428523f8db02c6bca1)(esbuild@0.18.20)(supports-color@7.2.0)':
     dependencies:
       '@contentlayer/core': 0.3.4(esbuild@0.18.20)(supports-color@7.2.0)
       '@contentlayer/utils': 0.3.4
@@ -10046,7 +10047,7 @@ snapshots:
 
   contentlayer@0.3.4(esbuild@0.18.20)(supports-color@7.2.0):
     dependencies:
-      '@contentlayer/cli': 0.3.4(esbuild@0.18.20)(supports-color@7.2.0)
+      '@contentlayer/cli': 0.3.4(patch_hash=fd93d6cd2ef95c507a297b11927f34076a324ac654d464428523f8db02c6bca1)(esbuild@0.18.20)(supports-color@7.2.0)
       '@contentlayer/client': 0.3.4(esbuild@0.18.20)(supports-color@7.2.0)
       '@contentlayer/core': 0.3.4(esbuild@0.18.20)(supports-color@7.2.0)
       '@contentlayer/source-files': 0.3.4(esbuild@0.18.20)(supports-color@7.2.0)

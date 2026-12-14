@@ -157,9 +157,16 @@ For acceptance checks, run the following from `apps/static-site` with the local
 site, IIIF server and Typesense index running. Set `SITE_URL` for a different port.
 
 ```sh
-node --test tests/search-indexing.test.mjs
-SITE_URL=http://localhost:3000 node --test tests/collections-navigation.test.mjs tests/collection-facet.test.mjs tests/portable-search.test.mjs
+SITE_URL=http://localhost:3000 node --test tests/*.test.mjs
+# Repeat the touch regression in WebKit after installing it with pnpm exec playwright install webkit
+SITE_URL=http://localhost:3000 TEST_WEBKIT=1 node --test tests/exhibition-navigation.test.mjs
 ```
+
+The local exhibition viewer package in `apps/static-site/vendor` was built with
+`pnpm pack` from `digirati-co-uk/exhibition-viewer` commit `7f3ddd2` on
+`feature/delft-compat`. Once a preview or release containing those changes is
+available, update the site dependency and lockfile together, remove the archive
+and rerun the exhibition tests.
 
 ## 🧐 Directories?
 
