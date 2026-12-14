@@ -164,6 +164,12 @@ SITE_URL=http://localhost:3000 node --test tests/*.test.mjs
 SITE_URL=http://localhost:3000 TEST_WEBKIT=1 node --test tests/exhibition-navigation.test.mjs
 ```
 
+The site currently uses a local archive made with `pnpm pack` at commit
+`2a5536a` of `digirati-co-uk/exhibition-viewer` on `feature/delft-compat`.
+After a preview or release containing these changes is published, switch
+the dependency and lockfile together, remove the archive and rerun the
+exhibition tests.
+
 ## 🧐 Directories?
 
 The project is a [Monorepo](https://turbo.build/repo/docs) with multiple projects in the same repository. There are 2 main applications. The IIIF building pipeline and the static site. They can be found under the `apps` directory.
