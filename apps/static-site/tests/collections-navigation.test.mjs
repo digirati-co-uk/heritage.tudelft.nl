@@ -47,3 +47,31 @@ test("featured navigation follows the overview and reaches nested collections by
     await browser.close();
   }
 });
+
+test("MGM visitors can browse through a cabinet to an object and back", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 840 }, hasTouch: true, isMobile: true });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`${origin}/en/collections/mgm`, { waitUntil: "domcontentloaded" });
+    const visit = async (path) => {
+      await page.locator(`main a[href="/en/${path}"]`).first().tap();
+      await page.waitForURL(`**/en/${path}`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    };
+    await visit("collections/mgm-minerals");
+    await visit("collections/mgm-minerals-by-cabinet");
+    const cabinet = "collections/mgm-minerals-cabinet-1";
+    await visit(cabinet);
+    const objects = page.locator('main a[href^="/en/objects/"]');
+    await objects.first().waitFor();
+    assert.equal(await objects.count(), 24);
+    await visit("objects/mgm-3035-856050");
+    await visit(cabinet);
+    await objects.first().waitFor();
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
