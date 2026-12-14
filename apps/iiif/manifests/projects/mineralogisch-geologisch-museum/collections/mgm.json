@@ -1,0 +1,119 @@
+{
+    "@context": "http://iiif.io/api/presentation/3/context.json",
+    "id": "https://heritage.tudelft.nl/iiif/collections/mgm/collection.json",
+    "type": "Collection",
+    "label": {
+        "nl": [
+            "Mineralogisch Geologisch Museum"
+        ],
+        "en": [
+            "Mineralogical Geological Museum"
+        ]
+    },
+    "summary": {
+        "nl": [
+            "De digitale collectie van het voormalige Mineralogisch-Geologisch Museum van de TU Delft bevat foto’s van mineralen en gedigitaliseerd archiefmateriaal. Er zijn excursiegidsen, expeditieverslagen, collegewerk en fotoalbums, waaronder documenten van de Borneo-expeditie van 1894. De collectie wordt in de loop van de tijd aangevuld."
+        ],
+        "en": [
+            "The digital collection of TU Delft’s former Mineralogical Geological Museum brings together mineral photographs and digitised archival material. It includes excursion guides, expedition reports, coursework and photo albums, as well as records from the 1894 Borneo expedition. The collection will grow over time."
+        ]
+    },
+      "thumbnail": [
+    {
+      "id": "https://dlc.services/thumbs/7/39/df758b73-6bf3-4493-8362-b521b3f2dd20/full/200,/0/default.jpg",
+      "type": "Image",
+      "format": "image/jpeg",
+      "height": 134,
+      "width": 200,
+      "service": [
+        {
+          "id": "https://dlc.services/thumbs/v3/7/39/df758b73-6bf3-4493-8362-b521b3f2dd20",
+          "type": "ImageService3",
+          "profile": "level0",
+          "sizes": [
+            {
+              "width": 100,
+              "height": 67
+            },
+            {
+              "width": 200,
+              "height": 134
+            },
+            {
+              "width": 400,
+              "height": 267
+            },
+            {
+              "width": 1024,
+              "height": 684
+            }
+          ],
+          "@context": "http://iiif.io/api/image/3/context.json"
+        }
+      ]
+    }
+  ],
+    "items": [
+        {
+            "id": "https://heritage.tudelft.nl/iiif/collections/mgm-minerals/collection.json",
+            "label": {
+                "nl": [
+                    "Mineralen"
+                ],
+                "en": [
+                    "Minerals"
+                ]
+            },
+            "type": "Collection"
+        },
+        {
+            "id": "https://heritage.tudelft.nl/iiif/collections/mgm-archive-expedition-reports/collection.json",
+            "label": {
+                "nl": [
+                    "Expeditieverslagen"
+                ],
+                "en": [
+                    "Expedition reports"
+                ]
+            },
+            "type": "Collection"
+        },
+        {
+            "id": "https://heritage.tudelft.nl/iiif/collections/mgm-archive-excursion-guides/collection.json",
+            "label": {
+                "nl": [
+                    "Excursiegidsen"
+                ],
+                "en": [
+                    "Excursion guides"
+                ]
+            },
+            "type": "Collection"
+        },
+        {
+            "id": "https://heritage.tudelft.nl/iiif/collections/mgm-archive-coursework-reports/collection.json",
+            "label": {
+                "nl": [
+                    "Collegewerkverslagen"
+                ],
+                "en": [
+                    "Coursework reports"
+                ]
+            },
+            "type": "Collection"
+        },
+        {
+            "id": "https://heritage.tudelft.nl/iiif/collections/mgm-archive-photo-albums/collection.json",
+            "label": {
+                "nl": [
+                    "Fotoalbums"
+                ],
+                "en": [
+                    "Photo albums"
+                ]
+            },
+            "type": "Collection"
+        }
+
+    ]
+}

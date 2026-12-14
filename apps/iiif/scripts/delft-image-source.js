@@ -43,29 +43,29 @@ extract(
       }
 
       const linkMapping = {};
-      for (const link of links) {
-        const manifests = reverseMapping[link];
-        for (const ctx of manifests) {
-          for (const item of manifests) {
-            if (ctx.manifest === item.manifest) continue;
-            linkMapping[ctx.manifest] ||= [];
-            const manifestLinks = linkMapping[ctx.manifest];
-            // One relation per image, source canvas, destination manifest and canvas.
-            const wasFound = manifestLinks.some(
-              (existing) =>
-                existing.service === link &&
-                existing.canvasId === ctx.canvasId &&
-                existing.slug === item.manifest &&
-                existing.targetCanvasId === item.canvasId,
+      for (const service of links) {
+        const matches = reverseMapping[service];
+        for (const source of matches) {
+          for (const target of matches) {
+            if (source.manifest === target.manifest) continue;
+
+            const manifestLinks = (linkMapping[source.manifest] ||= []);
+            // The same photo can appear on multiple canvases in one exhibition.
+            const alreadyLinked = manifestLinks.some(
+              (link) =>
+                link.service === service &&
+                link.canvasId === source.canvasId &&
+                link.slug === target.manifest &&
+                link.targetCanvasId === target.canvasId,
             );
-            if (!wasFound) {
-              manifestLinks.push({
-                slug: item.manifest,
-                service: link,
-                canvasId: ctx.canvasId,
-                targetCanvasId: item.canvasId,
-              });
-            }
+            if (alreadyLinked) continue;
+
+            manifestLinks.push({
+              slug: target.manifest,
+              service,
+              canvasId: source.canvasId,
+              targetCanvasId: target.canvasId,
+            });
           }
         }
       }
