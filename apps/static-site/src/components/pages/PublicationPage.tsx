@@ -1,15 +1,18 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cwd } from "node:process";
 import { Slot } from "@/blocks/slot";
 import { SlotContext } from "@/blocks/slot-context";
+import { loadCollection } from "@/iiif";
+import { getValue } from "@iiif/helpers";
 import type { Publication } from "contentlayer/generated";
 import { getTranslations } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
+import { parseDocument } from "yaml";
 import { MDXWrapper } from "../MDXWrapper";
 import { ArticleFeaturedIIIF } from "../blocks/ArticleFeaturedIIIF";
-import { PublicationPageEditor } from "../editor/PublicationPageEditor";
+import { type PublicationEditorFields, PublicationPageEditor } from "../editor/PublicationPageEditor";
 
 export interface PublicationPageProps {
   publication: Publication;
@@ -32,13 +35,39 @@ export async function PublicationPage(props: PublicationPageProps) {
     return <div className="text-lg leading-tight">{props.children}</div>;
   };
 
-  const updateMarkdown = async (markdown: string) => {
+  const updateMarkdown = async (markdown: string, fields: PublicationEditorFields) => {
     "use server";
-    if (!markdown) return;
+    if (process.env.NODE_ENV !== "development") return;
     const filePath = join(cwd(), "content", props.publication._raw.sourceFilePath);
-    await writeFile(filePath, markdown);
-    revalidatePath("/[locale]/publications");
+    const original = await readFile(filePath, "utf8");
+    const frontmatter = original.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/)?.[1];
+    const metadata = parseDocument(frontmatter ?? "");
+    if (metadata.errors.length > 0) throw new Error("Cannot save invalid publication frontmatter");
+
+    for (const [key, value] of Object.entries(fields)) {
+      if (Array.isArray(value) ? value.length > 0 : value) {
+        metadata.set(key, value);
+      } else {
+        metadata.delete(key);
+      }
+    }
+
+    const body = markdown.replace(/^(?:[ \t]*\r?\n)+/, "");
+    await writeFile(filePath, `---\n${metadata.toString()}---\n\n${body}`);
+    revalidatePath("/[locale]/publications", "page");
+    revalidatePath("/[locale]/publications/[publication]", "page");
+    revalidatePath("/[locale]/collections/[collection]", "page");
   };
+
+  const selectedCollections = process.env.NODE_ENV === "development"
+    ? await Promise.all((props.publication.relatedCollections || []).map(async (slug) => {
+        const { collection } = await loadCollection(slug);
+        return {
+          slug,
+          title: getValue(collection?.label, { language: props.locale, fallbackLanguages: ["nl", "en"] }) || slug,
+        };
+      }))
+    : [];
 
   const t = await getTranslations();
 
@@ -107,7 +136,11 @@ export async function PublicationPage(props: PublicationPageProps) {
           <article className="prose md:prose-xl max-w-full leading-snug md:leading-normal">
             <SlotContext name="publication" value={props.publication.id}>
               {process.env.NODE_ENV === "development" ? (
-                <PublicationPageEditor publication={props.publication} updateMarkdown={updateMarkdown}>
+                <PublicationPageEditor
+                  publication={props.publication}
+                  collections={selectedCollections}
+                  updateMarkdown={updateMarkdown}
+                >
                   {article}
                 </PublicationPageEditor>
               ) : (

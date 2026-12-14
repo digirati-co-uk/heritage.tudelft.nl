@@ -1,6 +1,8 @@
 import { Link } from "@/i18n/navigation";
 import type { Collection } from "@iiif/presentation-3";
-import { getTranslations } from "next-intl/server";
+import { allPublications, type Publication } from "contentlayer/generated";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Box } from "../blocks/Box";
 import { CollectionCard } from "../iiif/CollectionCard";
 import { CollectionListingBox } from "../iiif/CollectionListingBox";
 import { CollectionMetadata } from "../iiif/CollectionMetadata";
@@ -12,19 +14,35 @@ import { AutoLanguage } from "./AutoLanguage";
 
 export async function CollectionPage2(props: { collection: Collection; meta: any; slug: string }) {
   const t = await getTranslations();
+  const locale = await getLocale();
   const { collection } = props;
 
-  const featuredCollections = collection.items.filter((item) => {
-    return item.type === "Collection" && item?.items?.length && item.items[0]?.type === "Collection";
-  });
+  const featuredCollections: Collection[] = [];
+  const otherCollections: Collection["items"] = [];
+  const manifests: Collection["items"] = [];
+  for (const item of collection.items) {
+    if (item.type === "Manifest") {
+      manifests.push(item);
+    } else if (item.type === "Collection") {
+      const isDeltaArchiveTile = props.slug === "collections/tresor" && item["hss:slug"] === "collections/delta-archief";
+      if (!isDeltaArchiveTile && item.items?.length && item.items.every((child) => child.type === "Collection")) {
+        featuredCollections.push(item as Collection);
+      } else {
+        otherCollections.push(item);
+      }
+    }
+  }
 
-  const otherCollections = collection.items.filter((item) => {
-    return item.type === "Collection" && (!item.items?.length || item.items[0]?.type !== "Collection");
-  });
-
-  const manifests = collection.items.filter((item) => {
-    return item.type === "Manifest";
-  });
+  // An association applies to the article, whose translated versions share the same ID.
+  const relatedIds = new Set(allPublications
+    .filter((publication) => publication.relatedCollections?.includes(props.slug))
+    .map(({ id }) => id));
+  const relatedPublications = new Map<string, Publication>();
+  for (const publication of allPublications) {
+    if (relatedIds.has(publication.id) && (!relatedPublications.has(publication.id) || publication.lang === locale)) {
+      relatedPublications.set(publication.id, publication);
+    }
+  }
 
   return (
     <div>
@@ -67,9 +85,28 @@ export async function CollectionPage2(props: { collection: Collection; meta: any
         </div>
       </div>
 
+      {relatedPublications.size > 0 && (
+        <section aria-labelledby="related-publications" className="my-12">
+          <h2 id="related-publications" className="mb-5 text-3xl font-medium">{t("Related publications")}</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from(relatedPublications.values(), (publication) => (
+              <Box
+                key={publication.id}
+                title={publication.title}
+                subtitle={publication.author}
+                link={`/publications/${publication.id}`}
+                backgroundImage={publication.image}
+                type={t("Publication")}
+                dark
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       {featuredCollections.length > 0 && (
         <div className="clear-both my-24">
-          {(featuredCollections as any).map((c: Collection) => (
+          {featuredCollections.map((c) => (
             <div key={c.id} id={c["hss:slug"]?.replace(/collections\//g, "")}>
               <Link className="block text-3xl mb-4 hover:underline" href={`/${c["hss:slug"]}`}>
                 <AutoLanguage>{c.label}</AutoLanguage>

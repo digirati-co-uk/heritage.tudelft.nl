@@ -39,6 +39,8 @@ collections:
   hydrate:
     - collections/museumcollectie
     - collections/tresor
+    - collections/centrale-erfgoedcollectie
+    - collections/mgm
     - collections/andere-collecties
   index:
     label: { "en": ["TU Delft Academic Heritage"], "nl": ["Academisch Erfgoed TU Delft"] }
@@ -49,6 +51,8 @@ collections:
     items:
       - collections/museumcollectie
       - collections/tresor
+      - collections/centrale-erfgoedcollectie
+      - collections/mgm
       - collections/andere-collecties
 
 config:
@@ -124,3 +128,7 @@ stores:
     pattern: "**/*.{json,yaml,yml}"
     run:
       - folder-collections
+    config:
+      folder-collections:
+        # The MGM export already defines its own collection hierarchy.
+        ignorePaths: ["mineralogisch-geologisch-museum/**"]

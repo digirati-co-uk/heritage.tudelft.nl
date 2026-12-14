@@ -90,7 +90,9 @@ export default async function Collections(props: {
                   href={`/${featuredCollection["hss:slug"]}`}
                   className="text-xl font-bold underline underline-offset-4"
                 >
-                  {t("View all collections", { count: featuredCollection.items.length })}
+                  {featuredCollection.items.length > 0 && featuredCollection.items.every((item) => item.type === "Collection")
+                    ? t("View all collections", { count: featuredCollection.items.length })
+                    : t("View collection")}
                 </Link>
               </div>
             </section>

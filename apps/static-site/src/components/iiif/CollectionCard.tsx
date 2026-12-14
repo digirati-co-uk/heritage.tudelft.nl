@@ -1,5 +1,5 @@
 import { Link, getObjectSlug } from "@/i18n/navigation";
-import { getValue } from "@iiif/helpers";
+import { getFixedSizesFromService, getValue, pickBestFromCandidates } from "@iiif/helpers";
 import type { Collection } from "@iiif/presentation-3";
 import { useLocale, useTranslations } from "next-intl";
 import { AutoLanguage } from "../pages/AutoLanguage";
@@ -23,11 +23,19 @@ export function CollectionCard({
   const thumbnail = collection.thumbnail?.[0];
   const service = thumbnail && "service" in thumbnail ? thumbnail.service?.[0] : undefined;
   const serviceId = service && ("id" in service ? service.id : service["@id"]);
-  // Level-0 thumbnails only support predefined sizes; their supplied URL is already usable.
-  const src =
-    typeof serviceId === "string" && service?.profile !== "level0"
-      ? `${serviceId.replace(/\/$/, "")}/full/!800,800/0/default.jpg`
-      : thumbnail?.id;
+  // Level-0 services can supply larger advertised sizes even when the source thumbnail is small.
+  const profile = Array.isArray(service?.profile) ? service.profile[0] : service?.profile;
+  const levelZero = typeof profile === "string" && (profile === "level0" || profile.endsWith("/level0.json"));
+  let src = thumbnail?.id;
+  if (service && levelZero) {
+    const { best } = pickBestFromCandidates({ width: 800, height: 800 }, [() => getFixedSizesFromService(service)]);
+    src = best?.id || src;
+  } else if (typeof serviceId === "string") {
+    src = `${serviceId.replace(/\/$/, "")}/full/!800,800/0/default.jpg`;
+  }
+  const countLabel = collection.items?.some((item) => item.type === "Collection")
+    ? "Items in collection"
+    : "Objects in collection";
 
   return (
     <Link
@@ -58,7 +66,7 @@ export function CollectionCard({
         ) : null}
         {collection["hss:totalItems"] !== undefined ? (
           <p className="mt-auto pt-8 text-lg leading-snug lg:text-xl">
-            {t("Objects in collection", { count: collection["hss:totalItems"] })}
+            {t(countLabel, { count: collection["hss:totalItems"] })}
           </p>
         ) : null}
       </div>
