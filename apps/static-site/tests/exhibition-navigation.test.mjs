@@ -4,13 +4,13 @@ import { chromium, webkit } from "playwright";
 
 const origin = process.env.SITE_URL || "http://localhost:3000";
 
-test("Diamond opens from the exhibition contents and closes without a second tap reaching the canvas", async () => {
+test("Diamond opens from the exhibition contents and closes without the tap reaching the canvas", async () => {
   const browser = await (process.env.TEST_WEBKIT ? webkit : chromium).launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 840 }, hasTouch: true, isMobile: true });
     page.setDefaultTimeout(15000);
-    await page.goto(`${origin}/en/exhibitions/mgm-minerals-and-health`, { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: "Show table of contents" }).first().tap();
+    await page.goto(`${origin}/en/exhibitions/mgm-minerals-and-health`, { waitUntil: "load" });
+    await page.getByRole("button", { name: "Show table of contents" }).last().tap();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("link", { name: "Diamond" }).tap();
     await page.waitForURL("**#s1");
