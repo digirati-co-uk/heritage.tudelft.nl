@@ -7,6 +7,17 @@ const read = async (path) =>
   JSON.parse(
     await readFile(new URL(`../build/${path}`, import.meta.url), "utf8"),
   );
+const root = await read("collection.json");
+const featured = await read("featured/collection.json");
+const collectionSlugs = (collection) => collection.items.map((item) => item["hss:slug"]);
+assert.ok(featured.items.length > 0, "Expected featured collections");
+assert.deepEqual(collectionSlugs(root), collectionSlugs(featured), "Public index and featured order differ");
+for (const section of featured.items) {
+  assert.equal(section.type, "Collection");
+  const slug = section["hss:slug"];
+  const page = await read(`${slug}/collection.json`);
+  assert.deepEqual(collectionSlugs(section), collectionSlugs(page), `Incomplete featured section: ${slug}`);
+}
 const manifests = await read("manifests/collection.json");
 assert.ok(manifests.items.length > 0);
 const slugs = manifests.items.map((item) => item["hss:slug"]);

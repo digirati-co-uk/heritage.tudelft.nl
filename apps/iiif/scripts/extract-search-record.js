@@ -1,6 +1,12 @@
 import { getValue } from "@iiif/helpers";
 // Delft-owned build step, migrated from iiif-hss.
 import { extract } from "iiif-hss";
+import {
+  exhibitionsCollection,
+  fullSummaryField,
+  searchFacetFields,
+  searchMetadata,
+} from "../helpers/search-fields.js";
 
 export const extractSearchRecord = extract(
   {
@@ -16,9 +22,11 @@ export const extractSearchRecord = extract(
           fields: [
             { name: "id", type: "string" },
             { name: "type", type: "string", facet: true }, // Special case in the UI.
+            ...searchFacetFields,
             { name: "label", type: "string" },
             { name: "full_label", type: "object", optional: true },
             { name: "summary", type: "string", optional: true },
+            fullSummaryField,
             {
               name: "collections",
               type: "string[]",
@@ -44,17 +52,26 @@ export const extractSearchRecord = extract(
     const collections = meta.partOfCollections || [];
     const description = resource.vault?.get(resource.id) || api.resource;
     const plaintext = (description.metadata || []).map((i) => getValue(i.value)).join(" ");
-    // This is what we want to be able to support.
+    const pageType = resource.type === "Collection"
+      ? "Collection"
+      : collections.some((collection) => collection.slug === exhibitionsCollection)
+        ? "Exhibition"
+        : "Object";
+    const { objectType, year } = searchMetadata(description.metadata, description.navDate);
     return {
       search: {
         indexes: ["manifests"],
         record: {
           id: btoa(id),
           type: resource.type,
+          pageType,
+          objectType: pageType === "Object" ? objectType : undefined,
+          year,
           slug: resource.slug,
           label: getValue(description.label),
           full_label: description.label,
           summary: getValue(description.summary),
+          full_summary: description.summary || undefined,
           thumbnail: meta.thumbnail?.id,
           url: meta.url,
           plaintext,

@@ -29,6 +29,18 @@ test("cold and warm IIIF builds publish normalized labels and fresh metadata", a
           label: { nl: ["Titel"] },
           value: { en: ["Demo"], nl: ["Voorbeeld"] },
         },
+        {
+          label: { en: ["Object name"] },
+          value: { en: ["Painting"] },
+        },
+        {
+          label: { nl: ["Formaat"] },
+          value: { nl: ["Afbeelding"] },
+        },
+        {
+          label: { nl: ["Datering"] },
+          value: { nl: ["1850 – 1875"] },
+        },
       ],
       thumbnail: [
         {
@@ -73,7 +85,7 @@ test("cold and warm IIIF builds publish normalized labels and fresh metadata", a
       JSON.stringify({
         ...config,
         collections: {
-          index: config.collections?.index,
+          index: { label: config.collections?.index?.label },
         },
         server: { url: "https://example.org/iiif" },
         stores: {
@@ -136,6 +148,9 @@ test("cold and warm IIIF builds publish normalized labels and fresh metadata", a
         .find((entry) => entry.slug === "manifests/demo");
       assert.equal(record?.label, "Demo");
       assert.deepEqual(record.full_label, label);
+      assert.equal(record.pageType, "Object");
+      assert.deepEqual(record.objectType, ["Painting", "Afbeelding"]);
+      assert.equal(record.year, 1850);
     };
 
     await build();
@@ -148,6 +163,16 @@ test("cold and warm IIIF builds publish normalized labels and fresh metadata", a
     assert.equal(search.record.identifier, "demo");
     const schema = await json("meta/search/manifests.schema.json");
     assert.ok(schema.fields.find((field) => field.name === "identifier"));
+    for (const [name, type] of Object.entries({
+      pageType: "string",
+      objectType: "string[]",
+      year: "int32",
+      collectionSlugs: "string[]",
+    })) {
+      assert.deepEqual(schema.fields.find((field) => field.name === name), {
+        name, type, facet: true, optional: true,
+      });
+    }
     const manifest = await json("manifests/demo/manifest.json");
     assert.ok(
       manifest.seeAlso.some((item) => item.id.endsWith("/schema.json")),

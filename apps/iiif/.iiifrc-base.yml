@@ -36,24 +36,20 @@ search:
   emitRecord: true
 
 collections:
-  hydrate:
+  hydrate: &featuredCollections
     - collections/museumcollectie
     - collections/tresor
     - collections/centrale-erfgoedcollectie
     - collections/mgm
     - collections/andere-collecties
   index:
+    items: *featuredCollections
     label: { "en": ["TU Delft Academic Heritage"], "nl": ["Academisch Erfgoed TU Delft"] }
   featured:
     label: { "en": ["Collections"], "nl": ["Collecties"] }
     summary: { "en": ["Explore the academic heritage of TU Delft — museum objects, rare books, maps, photographs, and scientific
             instruments spanning 180 years of history."], "nl": ["Ontdek het academisch erfgoed van de TU Delft — museumobjecten, zeldzame boeken, kaarten, foto's en wetenschappelijke instrumenten die 180 jaar geschiedenis omspannen."] }
-    items:
-      - collections/museumcollectie
-      - collections/tresor
-      - collections/centrale-erfgoedcollectie
-      - collections/mgm
-      - collections/andere-collecties
+    items: *featuredCollections
 
 config:
   extract-thumbnail-local:

@@ -1,75 +1,42 @@
 import { extract } from "iiif-hss";
 import { getManifestImageServices } from "iiif-hss/library";
 
+// DLCS uses different Image API versions and thumbnail URLs for the same service.
+function normalizeImageServiceId(id) {
+  return id.replace(/\/(?:iiif-img|thumbs)\/(?:v[23]\/)?/, "/iiif-img/").replace(/\/$/, "");
+}
+
 extract(
   {
     id: "delft-image-source",
     name: "Delft image source",
     types: ["Manifest"],
-    invalidate: async () => {
-      return true;
-    },
+    invalidate: async () => true,
     collect: async (temp, api) => {
-      // Sample that is not working.
-      // https://dlc.services/thumbs/7/6/26266921-71ad-4692-aa85-3257b2d5d036
-      // https://dlc.services/iiif-img/7/6/26266921-71ad-4692-aa85-3257b2d5d036
-      // https://dlc.services/iiif-img/v3/7/6/26266921-71ad-4692-aa85-3257b2d5d036
-      // /manifests/dlcs/lib-tresor/trt-784.json
-
-      // This will be a Record<string, string[]> where the key is the Manifest Slug and the value is an array of image service IDs.
-      // Reverse the lookup so that we can connect canvases that share an image service.
       const reverseMapping = {};
-      const links = [];
-      for (const [manifestSlug, imageServicesItems] of Object.entries(temp)) {
-        for (const ctx of imageServicesItems) {
-          const canvasId = ctx.canvasId;
-          let imageServiceId = ctx.id;
-
-          if (imageServiceId.includes("/thumbs/")) {
-            imageServiceId = imageServiceId.replace("/thumbs/", "/iiif-img/");
-          }
-          if (imageServiceId.includes("/iiif-img/v3/")) {
-            imageServiceId = imageServiceId.replace("/iiif-img/v3/", "/iiif-img/");
-          }
-
-          reverseMapping[imageServiceId] = reverseMapping[imageServiceId] || [];
-          reverseMapping[imageServiceId].push({
-            manifest: manifestSlug,
-            canvasId: canvasId,
-          });
-
-          if (reverseMapping[imageServiceId].length > 1 && !links.includes(imageServiceId)) {
-            links.push(imageServiceId);
-          }
+      const linkMapping = {};
+      for (const [manifest, services] of Object.entries(temp)) {
+        const seen = new Set();
+        for (const { id, canvasId } of services) {
+          const service = normalizeImageServiceId(id);
+          const key = JSON.stringify([service, canvasId]);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          (reverseMapping[service] ||= []).push({ manifest, canvasId });
         }
       }
 
-      const linkMapping = {};
-      if (links.length) {
-        for (const service of links) {
-          const matches = reverseMapping[service];
-          for (const source of matches) {
-            for (const target of matches) {
-              if (source.manifest === target.manifest) continue;
-
-              const manifestLinks = (linkMapping[source.manifest] ||= []);
-              // The same photo can appear on multiple canvases in one exhibition.
-              const alreadyLinked = manifestLinks.some(
-                (link) =>
-                  link.service === service &&
-                  link.canvasId === source.canvasId &&
-                  link.slug === target.manifest &&
-                  link.targetCanvasId === target.canvasId,
-              );
-              if (alreadyLinked) continue;
-
-              manifestLinks.push({
-                slug: target.manifest,
-                service,
-                canvasId: source.canvasId,
-                targetCanvasId: target.canvasId,
-              });
-            }
+      for (const [service, matches] of Object.entries(reverseMapping)) {
+        if (matches.length < 2) continue;
+        for (const source of matches) {
+          for (const target of matches) {
+            if (source.manifest === target.manifest) continue;
+            (linkMapping[source.manifest] ||= []).push({
+              slug: target.manifest,
+              service,
+              canvasId: source.canvasId,
+              targetCanvasId: target.canvasId,
+            });
           }
         }
       }
@@ -81,7 +48,7 @@ extract(
   },
   async (resource) => {
     const services = getManifestImageServices(resource.vault, resource.id).map(({ id, canvasId }) => ({
-      id: id.replace("/thumbs/", "/iiif-img/").replace("/iiif-img/v3/", "/iiif-img/"),
+      id: normalizeImageServiceId(id),
       canvasId,
     }));
     return services.length ? { temp: services } : {};

@@ -1,13 +1,21 @@
 #!/usr/bin/env node
 
 import { existsSync } from "node:fs";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { cwd, exit } from "node:process";
 import chalk from "chalk";
 import cliProgress from "cli-progress";
 import { Command } from "commander";
-import Typesense from "typesense";
+import Typesense, { Errors } from "typesense";
+import type { CollectionFieldSchema } from "typesense/lib/Typesense/Collection.js";
+import type { CollectionCreateSchema } from "typesense/lib/Typesense/Collections.js";
+import { fullSummaryField, searchFacetFields } from "../iiif/helpers/search-fields.js";
+import {
+  createCollectionParents,
+  prepareManifestDocuments,
+  preparePublicationDocuments,
+} from "./search-indexing.mjs";
 
 const IIIF_DIRECTORY = resolve(cwd(), "../iiif/build");
 const IIIF_SOURCE_DIRECTORY = resolve(cwd(), "../iiif");
@@ -89,6 +97,19 @@ async function readPublications(): Promise<any[]> {
   return readJsonFile(publicationsPath);
 }
 
+const indexedFields = [...searchFacetFields, fullSummaryField];
+
+function fieldMatches(
+  actual: CollectionFieldSchema | undefined,
+  expected: (typeof indexedFields)[number],
+) {
+  return (
+    actual?.type === expected.type &&
+    Boolean(actual.facet) === Boolean("facet" in expected && expected.facet) &&
+    (actual.index !== false) === (!("index" in expected) || expected.index !== false)
+  );
+}
+
 async function indexManifests(options: {
   recreate?: boolean;
   allowErrors?: boolean;
@@ -98,129 +119,116 @@ async function indexManifests(options: {
 
   logger.info("Starting manifest indexing...");
 
-  if (!existsSync(join(IIIF_DIRECTORY, "meta/search/manifests.schema.json"))) {
-    logger.error("Manifest schema file not found");
-    exit(1);
-  }
+  const [schema, data, publications]: [CollectionCreateSchema, string, any[]] =
+    await Promise.all([
+      readJsonFile(join(IIIF_DIRECTORY, "meta/search/manifests.schema.json")),
+      readFile(join(IIIF_DIRECTORY, "meta/search/manifests.jsonl"), "utf-8"),
+      readPublications(),
+    ]);
+  const generatedFields = indexedFields.map((field) => {
+    const generated = schema.fields?.find(({ name }) => name === field.name);
+    if (!generated || !fieldMatches(generated, field)) {
+      throw new Error(
+        `The generated search schema is missing or has an incompatible '${field.name}' field. Regenerate the IIIF search files.`,
+      );
+    }
+    return generated;
+  });
 
-  const schema = await readJsonFile(
-    join(IIIF_DIRECTORY, "/meta/search/manifests.schema.json"),
-  );
-  const data = await readFile(
-    join(IIIF_DIRECTORY, "/meta/search/manifests.jsonl"),
-    "utf-8",
-  );
-
-  const jsonDocuments = data
+  const records = data
     .split("\n")
     .filter((line) => line.trim())
     .map((line) => JSON.parse(line));
+  const generatedCollections = await Promise.all(
+    records
+      .filter(({ type }) => type === "Collection")
+      .map(({ slug }) => readJsonFile(join(IIIF_DIRECTORY, slug, "collection.json"))),
+  );
+  const parents = createCollectionParents(records, generatedCollections);
+  const { documents, excludedIds } = prepareManifestDocuments(records, parents);
+  const publicationDocs = preparePublicationDocuments(publications, parents);
 
   const collections = await client.collections().retrieve();
-  const manifestsCollection = collections.find(
+  const currentSchema = collections.find(
     (c) => c.name === MANIFESTS_INDEX_NAME,
   );
-  const needsRecreation = !manifestsCollection || options.recreate;
-
-  if (manifestsCollection && options.recreate) {
-    logger.info(`Recreating collection '${MANIFESTS_INDEX_NAME}'`);
-    await client.collections(MANIFESTS_INDEX_NAME).delete();
-  }
-
-  // Handle exhibitions
-  const exhibitionsPath = join(
-    cwd(),
-    "../iiif",
-    "manifests",
-    "manifest-editor",
-    "exhibitions",
-  );
-  const exhibitions = existsSync(exhibitionsPath)
-    ? (await readdir(exhibitionsPath)).map(
-        (name: string) => `manifests/${name.replace(".json", "")}`,
-      )
-    : [];
-
-  const processedDocuments = jsonDocuments.map((document: any) => {
-    if (exhibitions.includes(document.slug)) {
-      return {
-        ...document,
-        slug: document.slug.replace("manifests/", "exhibitions/"),
-        type: "Exhibition",
-      };
+  const collection = client.collections(MANIFESTS_INDEX_NAME);
+  if (!currentSchema || options.recreate) {
+    if (currentSchema) {
+      logger.info(`Recreating collection '${MANIFESTS_INDEX_NAME}'`);
+      await collection.delete();
     }
-    if (document.slug.includes("manifests/")) {
-      return {
-        ...document,
-        slug: document.slug.replace("manifests/", "objects/"),
-        type: "Object",
-      };
-    }
-    return document;
-  });
-
-  if (needsRecreation) {
-    schema.name = MANIFESTS_INDEX_NAME;
     logger.info(`Creating collection '${MANIFESTS_INDEX_NAME}'`);
-    await client.collections().create(schema);
-  }
-
-  try {
-    await client
-      .collections(MANIFESTS_INDEX_NAME)
-      .documents()
-      .import(processedDocuments, { action: "upsert" });
-  } catch (err: any) {
-    logger.error("Import failed");
-
-    if (err.importResults) {
-      const failedDocuments = err.importResults.filter(
-        (result: any) => result.success === false,
-      );
-
-      for (const failed of failedDocuments) {
-        const doc = JSON.parse(failed.document);
-        logger.error(
-          `Failed to import ${doc.type} ${doc.slug}: ${failed.error}`,
+    await client.collections().create({ ...schema, name: MANIFESTS_INDEX_NAME });
+  } else {
+    const missingFields: CollectionFieldSchema[] = [];
+    for (const field of indexedFields) {
+      const currentField = currentSchema.fields?.find(({ name }) => name === field.name);
+      if (currentField && !fieldMatches(currentField, field)) {
+        throw new Error(
+          `Typesense field '${field.name}' has an incompatible schema. Recreate the search collection with --recreate.`,
         );
       }
-
-      if (!options.allowErrors) {
-        throw new Error("Import failed with errors");
+    }
+    for (const field of generatedFields) {
+      if (!currentSchema.fields?.some(({ name }) => name === field.name)) {
+        missingFields.push({ ...field, optional: true });
       }
     }
-  }
-
-  logger.success(
-    `Imported ${jsonDocuments.length} documents into '${MANIFESTS_INDEX_NAME}' collection`,
-  );
-
-  // Handle publications
-  try {
-    const allPublications = await readPublications();
-
-    if (allPublications?.length) {
-      const publicationDocs = allPublications.map((publication: any) => ({
-        id: `${publication.lang}/${publication.id}`,
-        label: publication.title,
-        type: "Publication",
-        thumbnail: publication.image,
-        slug: `publications/${publication.id}`,
-        plaintext: publication.body?.raw || "",
-      }));
-
-      await client
-        .collections(MANIFESTS_INDEX_NAME)
-        .documents()
-        .import(publicationDocs, { action: "upsert" });
-
-      logger.success(
-        `Imported ${publicationDocs.length} publications into '${MANIFESTS_INDEX_NAME}' collection`,
-      );
+    if (missingFields.length) {
+      logger.info(`Adding search fields to '${MANIFESTS_INDEX_NAME}'`);
+      await collection.update({ fields: missingFields });
     }
-  } catch (error) {
-    logger.debug("No publications found or failed to import publications");
   }
+
+  const allDocuments = [...documents, ...publicationDocs];
+  const failedIds = new Set<string>();
+  if (allDocuments.length) {
+    try {
+      await collection.documents().import(allDocuments, { action: "upsert" });
+    } catch (error) {
+      if (!(error instanceof Errors.ImportError) || !Array.isArray(error.importResults)) {
+        throw error;
+      }
+      error.importResults.forEach((result, index) => {
+        if (result.success) return;
+        const document = allDocuments[index];
+        if (document) failedIds.add(document.id);
+        logger.error(`Failed to import ${document?.slug ?? "document"}: ${result.error}`);
+      });
+      if (!options.allowErrors) throw error;
+    }
+  }
+
+  if (currentSchema && !options.recreate) {
+    // Keep the legacy hits for any publication whose replacement could not be imported.
+    const legacyIds = [];
+    for (const publication of publicationDocs) {
+      if (failedIds.has(publication.id)) continue;
+      const id = publication.slug.slice("publications/".length);
+      legacyIds.push(`en/${id}`, `nl/${id}`);
+    }
+    const staleIds = [];
+    for (const id of new Set([...excludedIds, ...legacyIds])) {
+      // A literal backtick cannot be represented inside a Typesense ID filter.
+      if (id === "*" || id.includes("\`")) {
+        try {
+          await collection.documents(encodeURIComponent(id)).delete();
+        } catch (error) {
+          if (!(error instanceof Errors.ObjectNotFound)) throw error;
+        }
+      } else {
+        staleIds.push(id);
+      }
+    }
+    for (let offset = 0; offset < staleIds.length; offset += 100) {
+      const ids = staleIds.slice(offset, offset + 100).map((id) => `\`${id}\``);
+      await collection.documents().delete({ filter_by: `id:=[${ids.join(",")}]` });
+    }
+  }
+  logger.success(
+    `Imported ${allDocuments.length - failedIds.size} documents into '${MANIFESTS_INDEX_NAME}' collection`,
+  );
 }
 
 async function showStatus(options: { silent?: boolean }): Promise<void> {
