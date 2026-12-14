@@ -187,14 +187,15 @@ test("cold and warm IIIF builds publish normalized labels and fresh metadata", a
       assert.equal(editorial?.pageType, "Collection");
       assert.equal(editorial.totalItems, 0);
       assert.equal(editorial.thumbnail, empty.thumbnail[0].id);
-      assert.match(editorial.plaintext, /Extent 350/);
+      assert.equal(editorial.plaintext, "350 Extent");
       const record = records.find((entry) => entry.slug === "manifests/demo");
       assert.equal(record?.label, "Demo");
       assert.deepEqual(record.full_label, label);
       assert.equal(record.pageType, "Object");
       assert.deepEqual(record.objectType, ["Painting", "Afbeelding"]);
       assert.equal(record.year, 1850);
-      assert.match(record.plaintext, /Provenance Herkomst North archive Workshop Noordelijk archief/);
+      assert.match(record.plaintext, /^Demo Voorbeeld Painting Afbeelding 1850 – 1875 North archive Workshop Noordelijk archief /);
+      assert.match(record.plaintext, /Provenance Herkomst$/);
     };
 
     await build();

@@ -45,9 +45,15 @@ function texts(languageMap) {
 }
 
 export function searchMetadataText(metadata) {
-  return (metadata || []).map(({ label, value }) =>
-    [...new Set([...texts(label), ...texts(value)])].join(" "),
-  ).filter(Boolean).join("\n");
+  // Typesense only returns a short window around a match. Keep values together
+  // so translated field names don't push the object's details out of the snippet.
+  const values = new Set();
+  const labels = new Set();
+  for (const { label, value } of metadata || []) {
+    for (const text of texts(value)) values.add(text);
+    for (const text of texts(label)) labels.add(text);
+  }
+  return [...values, ...labels].join(" ");
 }
 
 export function searchMetadata(metadata, navDate) {
