@@ -120,7 +120,7 @@ function DownloadImageInner({ single, content }: { single?: boolean; content: { 
     // if (maxArea && width && height) {
     //   ({ width, height } = calculateDimensions(width, height, maxArea));
     // }
-    const largest = service?.sizes?.toSorted((a, b) => b.width - a.width)[0];
+    const largest = service?.sizes?.slice().sort((a, b) => b.width - a.width)[0];
     if (largest) {
       return (
         <>

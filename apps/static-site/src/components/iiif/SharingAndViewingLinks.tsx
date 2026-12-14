@@ -1,7 +1,7 @@
 "use client";
 import viewerConfig from "@/viewers.json";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { twMerge } from "tailwind-merge";
 import { CopyToClipboard } from "../atoms/CopyToClipboard";
 import { EditInManifestEditor } from "../atoms/EditInManifestEditor";
@@ -22,7 +22,7 @@ export type SharingAndViewingLinksContent = {
 export function SharingAndViewingLinks({
   resource,
   content,
-  sharingOptionsOpen,
+  sharingOptionsOpen = false,
   setSharingOptionsOpen,
   useBackgroundColor,
 }: {
@@ -31,11 +31,12 @@ export function SharingAndViewingLinks({
     type: string;
   };
   content: SharingAndViewingLinksContent;
-  sharingOptionsOpen: boolean;
+  sharingOptionsOpen?: boolean;
   setSharingOptionsOpen?: (open: boolean) => void;
   useBackgroundColor?: boolean;
 }) {
   const [sharingExpanded, setSharingExpanded] = useState(false);
+  const linksId = useId();
   const configuredViewers = viewerConfig.viewers.filter((viewer) => viewer.enabled?.includes(resource.type));
   const t = useTranslations();
 
@@ -52,7 +53,7 @@ export function SharingAndViewingLinks({
         <div className="overflow-hidden font-mono">
           <div className={twMerge("cut-corners w-full place-self-start p-5", colorClasses)}>
             <h3 className="mb-4 uppercase">{content.sharingViewers}</h3>
-            <ul className="text-md flex list-none flex-col gap-1 underline-offset-4">
+            <ul id={linksId} className="text-md flex list-none flex-col gap-1 underline-offset-4">
               <li className="flex items-center gap-4">
                 <IIIFLogo className={twMerge("translate-x-[2px] text-xl", hoverClasses)} title={content.iiifLabel} />
                 <CopyToClipboard
@@ -113,6 +114,8 @@ export function SharingAndViewingLinks({
                 <li className="mt-4">
                   <button
                     type="button"
+                    aria-controls={linksId}
+                    aria-expanded={sharingExpanded}
                     onClick={() => setSharingExpanded(!sharingExpanded)}
                     className={`uppercase hover:underline ${hoverClasses}`}
                   >

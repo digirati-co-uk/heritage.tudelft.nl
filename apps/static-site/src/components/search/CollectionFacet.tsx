@@ -3,104 +3,170 @@
 import { getValue } from "@iiif/helpers";
 import type { Collection } from "@iiif/presentation-3";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRefinementList } from "react-instantsearch";
+import { SearchIcon } from "./SearchControls";
 
-type Resource = Collection["items"][number];
-type Refinements = Pick<ReturnType<typeof useRefinementList>, "items" | "refine">;
+export type CollectionNode = {
+  slug: string;
+  label: Collection["label"];
+  color?: string;
+  ancestors: string[];
+  children: CollectionNode[];
+};
 
-function CollectionSection({ section, items, refine, term }: Refinements & { section: Resource; term: string }) {
-  const locale = useLocale();
-  const [expanded, setExpanded] = useState(false);
-  const label = (resource: Resource) => getValue(resource.label, { language: locale });
-  const children = (section.items || []).filter((item) => item.type === "Collection");
-  const matchesSection = label(section).toLocaleLowerCase(locale).includes(term);
-  const matches = children.filter((child) => matchesSection || label(child).toLocaleLowerCase(locale).includes(term));
-  if (term && !matchesSection && !matches.length) return null;
+export function useCollectionTree(featured: Collection | null, collection?: Collection, slug?: string) {
+  return useMemo(() => {
+    const bySlug = new Map<string, CollectionNode>();
 
-  const row = (resource: Resource) => {
-    const slug = resource["hss:slug"];
-    const item = items.find((item) => item.value === slug);
-    return (
-      <label className="flex min-h-11 flex-1 cursor-pointer items-center justify-between gap-3 py-3 pe-3">
-        <span>
-          {label(resource)} ({item?.count || 0})
-        </span>
-        <input
-          type="checkbox"
-          className="size-5 shrink-0 accent-black"
-          checked={item?.isRefined || false}
-          disabled={!slug}
-          onChange={() => refine(slug)}
-        />
-      </label>
-    );
-  };
+    function visit(
+      resource: Collection | Collection["items"][number],
+      color?: string,
+      ancestors: string[] = [],
+    ): CollectionNode[] {
+      const key = resource === collection && slug ? slug : resource["hss:slug"];
+      if (!key || ancestors.includes(key)) return [];
+      const background = resource.background || color || "#f3ce49";
+      const nested = resource.items as Collection["items"] | undefined;
+      const node: CollectionNode = {
+        slug: key,
+        label: resource.label,
+        color: background,
+        ancestors,
+        children: (nested ?? [])
+          .filter((item) => item.type === "Collection" || /^(publications|exhibitions)\//.test(item["hss:slug"] ?? ""))
+          .flatMap((item) => visit(item, background, [...ancestors, key])),
+      };
+      if (!bySlug.has(key)) bySlug.set(key, node);
+      return [node];
+    }
+
+    const roots = (featured?.items ?? []).flatMap((item) => visit(item));
+    if (collection && !bySlug.has(slug ?? collection["hss:slug"])) roots.push(...visit(collection));
+    return { roots, bySlug };
+  }, [featured, collection, slug]);
+}
+
+type FacetItem = ReturnType<typeof useRefinementList>["items"][number];
+
+type FilterNode = Omit<CollectionNode, "children"> & { children: FilterNode[]; title: string };
+
+function Branch({
+  node,
+  term,
+  items,
+  refine,
+}: {
+  node: FilterNode;
+  term: string;
+  items: Map<string, FacetItem>;
+  refine: (value: string) => void;
+}) {
+  const t = useTranslations();
+  const [open, setOpen] = useState(false);
+  const expanded = open || Boolean(term);
+  const item = items.get(node.slug);
 
   return (
-    <div style={{ backgroundColor: section.background || "var(--card-color)" }} className="text-black">
-      <div className="flex items-center font-bold">
-        {children.length > 0 && (
+    <li className="text-black" style={{ backgroundColor: node.color }}>
+      <div className="flex items-center bg-white/25 hover:bg-white/40">
+        {node.children.length > 0 && (
           <button
             type="button"
-            className="flex size-11 shrink-0 items-center hover:bg-black/10 justify-center focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
-            aria-label={label(section)}
-            aria-expanded={expanded || Boolean(term)}
-            onClick={() => setExpanded(!expanded)}
+            className="flex min-h-10 w-8 shrink-0 items-center justify-center hover:bg-black/10 focus-visible:outline focus-visible:-outline-offset-2"
+            aria-label={t("Toggle subcollections", { title: node.title })}
+            aria-expanded={expanded}
+            onClick={() => setOpen(!expanded)}
+            disabled={Boolean(term)}
           >
-            <svg aria-hidden="true" viewBox="0 0 20 20" className={`size-5 ${expanded || term ? "rotate-180" : ""}`}>
-              <path d="m4 7 6 6 6-6" fill="none" stroke="currentColor" />
-            </svg>
+            <SearchIcon name={expanded ? "up" : "down"} className="size-4" />
           </button>
         )}
-        {row(section)}
+        <label
+          className={`flex min-h-10 flex-1 cursor-pointer items-center justify-between gap-2 px-2 py-1.5 ${node.children.length ? "" : "ps-8"}`}
+        >
+          <span className="min-w-0 break-words">
+            {node.title} {item && <span className="tabular-nums">({item.count})</span>}
+          </span>
+          <input
+            type="checkbox"
+            className="size-4 shrink-0 accent-[#1d1f71]"
+            checked={item?.isRefined ?? false}
+            onChange={() => refine(node.slug)}
+          />
+        </label>
       </div>
-      {(expanded || term) && (
-        <div className="">
-          {matches.map((child) => (
-            <div key={child.id} className="pl-12 hover:bg-black/10" style={{ backgroundColor: child.background }}>
-              {row(child)}
-            </div>
+      {expanded && node.children.length > 0 && (
+        <ul className="border-s border-black/20 ps-3 ms-3">
+          {node.children.map((child) => (
+            <Branch key={child.slug} node={child} term={term} items={items} refine={refine} />
           ))}
-        </div>
+        </ul>
       )}
-    </div>
+    </li>
   );
 }
 
-export function CollectionFacet({ sections }: { sections: Collection["items"] }) {
+export function CollectionFacet({
+  tree,
+  attribute,
+}: {
+  tree: ReturnType<typeof useCollectionTree>;
+  attribute: string;
+}) {
   const t = useTranslations();
-  const [term, setTerm] = useState("");
+  const locale = useLocale();
+  const [value, setValue] = useState("");
+  const term = value.trim().toLocaleLowerCase(locale);
   const { items, refine } = useRefinementList({
-    attribute: "collectionSlugs",
+    attribute,
     operator: "or",
-    limit: Math.max(
-      100,
-      sections.reduce((count, section) => count + 1 + (section.items?.length || 0), 0),
-    ),
+    limit: Math.max(100, tree.bySlug.size),
     sortBy: ["name:asc"],
   });
+  const byValue = new Map(items.map((item) => [item.value, item]));
+  const additional: CollectionNode[] = items
+    .filter((item) => !tree.bySlug.has(item.value))
+    .map(({ value }) => ({
+      slug: value,
+      label: { none: [value.split("/").at(-1)?.replaceAll("-", " ") || value] },
+      ancestors: [],
+      children: [],
+    }));
 
+  function filter(node: CollectionNode, include = false): FilterNode[] {
+    const title = getValue(node.label, { language: locale, fallbackLanguages: ["nl", "en"] }) || node.slug;
+    const matches = include || title.toLocaleLowerCase(locale).includes(term);
+    const children = node.children.flatMap((child) => filter(child, matches));
+    return matches || children.length ? [{ ...node, title, children }] : [];
+  }
+
+  const visible = [...tree.roots, ...additional].flatMap((node) => filter(node));
   return (
-    <details open className="mb-8">
-      <summary className="cursor-pointer py-3 text-xl font-bold uppercase">{t("Collections")}</summary>
-      <input
-        type="search"
-        aria-label={t("Search in collections")}
-        placeholder={t("Search in collections")}
-        value={term}
-        onChange={(event) => setTerm(event.target.value)}
-        className="mb-1 w-full bg-white p-3 text-lg"
-      />
-      {sections.map((section) => (
-        <CollectionSection
-          key={section.id}
-          section={section}
-          items={items}
-          refine={refine}
-          term={term.trim().toLocaleLowerCase()}
-        />
-      ))}
+    <details open className="border-b border-black/30">
+      <summary className="cursor-pointer px-3 py-3 font-bold uppercase">{t("Collections")}</summary>
+      <div className="p-2 pt-0">
+        <label className="mb-2 flex items-center gap-1 bg-white px-2 focus-within:outline focus-within:outline-2 focus-within:outline-[#1d1f71]">
+          <input
+            type="search"
+            aria-label={t("Search in collections")}
+            placeholder={t("Search in collections")}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            className="min-w-0 flex-1 bg-transparent py-2 outline-none"
+          />
+          <SearchIcon name="search" className="size-4 shrink-0" />
+        </label>
+        {visible.length > 0 ? (
+          <ul className="space-y-px text-sm font-medium">
+            {visible.map((node) => (
+              <Branch key={node.slug} node={node} term={term} items={byValue} refine={refine} />
+            ))}
+          </ul>
+        ) : (
+          <p className="px-2 py-2 text-sm">{t("No results found")}</p>
+        )}
+      </div>
     </details>
   );
 }

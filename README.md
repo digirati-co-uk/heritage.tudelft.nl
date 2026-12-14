@@ -62,6 +62,29 @@ Source code for the special collections and academic heritage website of Delft U
 
     Your site is now running at `http://localhost:3000`!
 
+## Collections and covers
+
+Edit the ordered `&featuredCollections` list in `apps/iiif/.iiifrc-base.yml`.
+The public IIIF index, featured feed and hydrated detail pages share this list.
+The header and overview read the same feed. The search tree uses the breadcrumb
+paths in `collections/site/collection.json` for deeper levels.
+
+Use the collection label, summary and thumbnail in IIIF. Put the introductory
+paragraph first in each language's summary array. Extra paragraphs can be
+expanded on the overview. A collection with no digital objects can use an empty
+`items` array.
+
+For an art-directed cover, add a key such as `collections/tresor` to
+`apps/static-site/src/collection-covers.json`, following the `featured` example.
+Use a local manifest slug or an absolute manifest URL, a zero-based canvas index
+and optional desktop and mobile pixel crops. Without an override the detail
+page fits the thumbnail inside the cover area. Cards keep their own thumbnails.
+
+Use **Show on collection pages** in the publication editor to associate an article
+with specific collections. These selections are saved as `relatedCollections` in
+front matter. Both translations share the association. A parent page lists the
+article only when the parent is selected. Search also includes ancestor scopes.
+
 ## 🔎 Running search locally
 
 The static site uses Typesense for search. By default, the development server uses the production search endpoint. To run it locally, start the
@@ -94,7 +117,7 @@ docker compose -f apps/static-site/docker-compose.typesense.yml down
 
 The search index is managed by `apps/static-site/search-cli.ts`. The CLI expects
 to run from `apps/static-site`, because it reads both IIIF metadata from
-`../iiif/build` and content generated from `apps/static-site/publications`.
+`../iiif/build` and content generated from `apps/static-site/content/publications`.
 Its defaults match the local Docker setup: `TYPESENSE_API_KEY=xyz`,
 `TYPESENSE_HOST=localhost`, `TYPESENSE_PORT=8108`, `TYPESENSE_PROTOCOL=http`,
 and `TYPESENSE_COLLECTION_NAME=manifests`. Set those non-`NEXT_PUBLIC`
@@ -124,6 +147,18 @@ the collection:
 
 ```sh
 pnpm run search:manifests --recreate
+```
+
+The importer adds missing compatible facet fields to an existing index.
+Recreate the **local** index for a clean check of deleted or renamed records.
+Recreation deletes the target index before importing. Verify the target first.
+
+For acceptance checks, run the following from `apps/static-site` with the local
+site, IIIF server and Typesense index running. Set `SITE_URL` for a different port.
+
+```sh
+node --test tests/search-indexing.test.mjs
+SITE_URL=http://localhost:3000 node --test tests/collections-navigation.test.mjs tests/collection-facet.test.mjs tests/portable-search.test.mjs
 ```
 
 ## 🧐 Directories?

@@ -1,0 +1,49 @@
+// Run against a built Delft site and its IIIF output with SITE_URL set.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { chromium } from "playwright";
+
+const origin = process.env.SITE_URL || "http://localhost:3000";
+
+test("featured navigation follows the overview and reaches nested collections by keyboard and touch", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${origin}/en/collections`, { waitUntil: "load" });
+    const headings = page.locator("main section[id] > h2 > a");
+    await headings.first().waitFor();
+    const expected = await headings.allTextContents();
+    assert.ok(expected.length > 0);
+    const toggle = page.getByRole("button", { name: "Featured collections", exact: true });
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    const links = page.locator("li:visible > ul:visible > li > a");
+    await links.first().waitFor();
+    assert.deepEqual(await links.allTextContents(), expected);
+    await page.keyboard.press("Tab");
+    assert.ok(await links.first().evaluate((link) => document.activeElement === link));
+    await page.keyboard.press("Escape");
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    assert.ok(await toggle.evaluate((button) => document.activeElement === button));
+
+    await page.goto(`${origin}/en/collections/tresor`, { waitUntil: "load" });
+    assert.equal(await page.locator("main h1").count(), 1);
+    const delta = page.locator('main a[href="/en/collections/delta-archief"]').first();
+    assert.match(await delta.innerText(), /6 collections/i);
+    assert.equal(await page.locator("main section#delta-archief").count(), 0);
+
+    const mobile = await browser.newPage({ viewport: { width: 375, height: 790 }, hasTouch: true });
+    await mobile.goto(`${origin}/nl/collections/mgm-minerals-cabinet-1`, { waitUntil: "load" });
+    await mobile.getByRole("button", { name: "Menu", exact: true }).tap();
+    const menu = mobile.getByRole("dialog", { name: "Menu" });
+    await menu.getByRole("button", { expanded: false }).first().tap();
+    const active = menu.locator('ul ul a[aria-current="location"]');
+    assert.equal(await active.getAttribute("href"), "/nl/collections/mgm");
+    await active.tap();
+    await mobile.waitForURL("**/nl/collections/mgm");
+    await menu.waitFor({ state: "hidden" });
+    assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  } finally {
+    await browser.close();
+  }
+});

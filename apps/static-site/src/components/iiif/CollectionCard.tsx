@@ -1,73 +1,47 @@
-import { Link, getObjectSlug } from "@/i18n/navigation";
-import { getFixedSizesFromService, getValue, pickBestFromCandidates } from "@iiif/helpers";
-import type { Collection } from "@iiif/presentation-3";
+import { Link } from "@/i18n/navigation";
+import { getValue } from "@iiif/helpers";
 import { useLocale, useTranslations } from "next-intl";
 import { AutoLanguage } from "../pages/AutoLanguage";
+import { CardImage } from "./CardImage";
+import { type CollectionCardItem, getCardThumbnail, getCollectionCardHref, stripCardMarkup } from "./card-preview";
 
-function stripHtml(text: string) {
-  return text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-}
-
-export function CollectionCard({
-  collection,
-  id,
-}: { collection: Collection["items"][number]; id?: string }) {
+export function CollectionCard({ collection, id }: { collection: CollectionCardItem; id?: string }) {
   const t = useTranslations();
   const locale = useLocale();
+  const title = getValue(collection.label, { language: locale, fallbackLanguages: ["en", "nl"] }) || t("Untitled");
   const summary =
     collection.metadata?.find(
-      (item) =>
-        item.label?.en?.includes("Short description") ||
-        item.label?.nl?.includes("Korte beschrijving"),
+      (item) => item.label?.en?.includes("Short description") || item.label?.nl?.includes("Korte beschrijving"),
     )?.value ?? collection.summary;
-  const thumbnail = collection.thumbnail?.[0];
-  const service = thumbnail && "service" in thumbnail ? thumbnail.service?.[0] : undefined;
-  const serviceId = service && ("id" in service ? service.id : service["@id"]);
-  // Level-0 services can supply larger advertised sizes even when the source thumbnail is small.
-  const profile = Array.isArray(service?.profile) ? service.profile[0] : service?.profile;
-  const levelZero = typeof profile === "string" && (profile === "level0" || profile.endsWith("/level0.json"));
-  let src = thumbnail?.id;
-  if (service && levelZero) {
-    const { best } = pickBestFromCandidates({ width: 800, height: 800 }, [() => getFixedSizesFromService(service)]);
-    src = best?.id || src;
-  } else if (typeof serviceId === "string") {
-    src = `${serviceId.replace(/\/$/, "")}/full/!800,800/0/default.jpg`;
-  }
-  const countLabel = collection.items?.some((item) => item.type === "Collection")
-    ? "Items in collection"
-    : "Objects in collection";
+  const items = collection.items ?? [];
+  const collectionCount = items.filter((item) => item.type === "Collection").length;
+  const objectCount = items.filter((item) => item.type === "Manifest").length;
+  const totalCount = collection["hss:totalItems"] ?? items.length;
+  const counts = [
+    collectionCount > 0 && t("Subcollections in collection", { count: collectionCount }),
+    objectCount > 0 && t("Objects in collection", { count: objectCount }),
+    !collectionCount && !objectCount && totalCount > 0 && t("Items in collection", { count: totalCount }),
+  ].filter(Boolean);
 
   return (
     <Link
       id={id}
-      href={`/${getObjectSlug(collection["hss:slug"])}`}
-      aria-label={getValue(collection.label, { language: locale })}
-      className="cut-corners group flex h-full flex-col bg-[var(--card-color)] text-black focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-black"
+      href={getCollectionCardHref(collection)}
+      aria-label={title}
+      className="cut-corners group flex h-full scroll-mt-24 flex-col bg-[var(--card-color)] text-black focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-black"
     >
-      <div className="cut-corners relative aspect-square w-full shrink-0 bg-zinc-300">
-        {src ? (
-          <img
-            src={src}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover group-hover:scale-110 scale-100 transition-transform duration-1000"
-          />
-        ) : null}
-      </div>
+      <CardImage src={getCardThumbnail(collection)} />
       <div className="flex flex-1 flex-col break-words p-4 pb-6 sm:p-5 sm:pb-6">
-        <h3 className="text-2xl font-bold leading-tight underline-offset-4 group-hover:underline group-focus-visible:underline lg:text-3xl">
-          <AutoLanguage>{collection.label}</AutoLanguage>
+        <h3 className="line-clamp-4 text-2xl font-bold leading-tight underline-offset-4 group-hover:underline group-focus-visible:underline lg:text-3xl">
+          {title}
         </h3>
         {summary ? (
-          <p className="mt-2 text-lg leading-snug lg:text-xl">
-            <AutoLanguage mapString={stripHtml}>{summary}</AutoLanguage>
+          <p className="mt-2 line-clamp-4 text-lg leading-snug lg:text-xl">
+            <AutoLanguage mapString={stripCardMarkup}>{summary}</AutoLanguage>
           </p>
         ) : null}
-        {collection["hss:totalItems"] !== undefined ? (
-          <p className="mt-auto pt-8 text-lg leading-snug lg:text-xl">
-            {t(countLabel, { count: collection["hss:totalItems"] })}
-          </p>
+        {counts.length > 0 ? (
+          <p className="mt-auto pt-6 text-lg leading-snug lg:text-xl">{counts.join(" · ")}</p>
         ) : null}
       </div>
     </Link>

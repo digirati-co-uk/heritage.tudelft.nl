@@ -2,9 +2,13 @@ import { Page } from "@/components/Page";
 import { ServerCollectionSplashImage } from "@/components/iiif/CollectionSplashImage.server";
 import { FeaturedCollectionCardList } from "@/components/iiif/FeaturedCollectionCardList";
 import { AutoLanguage } from "@/components/pages/AutoLanguage";
-import { getBasicMetadata, getDefaultMetaMdx, getMdx, makeTitle } from "@/helpers/metadata";
+import { getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
+import { getValue } from "@iiif/helpers";
+import { ReadMore } from "@/components/iiif/ReadMore";
+import { PortableSearch } from "@/components/search/PortableSearch";
+import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { loadCollection } from "@/iiif";
+import { loadCollection, loadSearchCollections } from "@/iiif";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -14,26 +18,13 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const params = await paramsPromise;
-  const t = await getTranslations();
-  const path = "/collections";
-  const defaultMeta = getDefaultMetaMdx({ params: { locale: params.locale } });
-  const page = getMdx({
-    params: { pageName: "Collections", path: path, locale: params.locale },
-  });
-  const title = makeTitle([page.title, defaultMeta.title]);
-  const description = page.description ?? defaultMeta.description;
-  return getBasicMetadata({
-    locale: params.locale,
-    siteName: defaultMeta.title,
-    title: title,
-    description: description,
-    image: {
-      url: page.image ?? defaultMeta.image,
-      width: page.image ? page.imageWidth : defaultMeta.imageWidth,
-      height: page.image ? page.imageHeight : defaultMeta.imageHeight,
-    },
-    path: path,
-  });
+  const { locale } = params;
+  const { collection } = await loadCollection("featured");
+  const defaults = getDefaultMetaMdx({ params: { locale } });
+  return {
+    title: makeTitle([getValue(collection?.label, { language: locale }), defaults.title]),
+    description: getValue(collection?.summary, { language: locale }) || defaults.description,
+  };
 }
 
 export default async function Collections(props: {
@@ -42,59 +33,67 @@ export default async function Collections(props: {
   const { locale } = await props.params;
   setRequestLocale(locale);
   const t = await getTranslations();
-  const { collection: collectionData } = await loadCollection("featured");
+  const [{ collection: collectionData }, featured] = await Promise.all([
+    loadCollection("featured"),
+    loadSearchCollections(),
+  ]);
 
-  if (!collectionData) return null;
+  if (!collectionData) notFound();
 
   return (
     <div className="p-0 w-full flex flex-col items-center">
-      <ServerCollectionSplashImage
-        className="min-h-[80vh] lg:min-h-[70vh] flex flex-col w-full justify-center h-full overflow-hidden"
-        manifest="https://heritage.tudelft.nl/iiif/manifests/fb59072f-be4a-4d3d-8870-41c258b2e1aa/manifest.json"
-        crop={{ x: 1169, y: 1465, w: 992, h: 598 }}
-        cropMobile={{ x: 655, y: 941, w: 2715, h: 2678 }}
-        canvas={0}
-      >
-        <div className="flex-1 w-full" />
-        <div className="text-white m-auto w-full max-w-screen-xl px-5 py-10 lg:px-10 lg:mb-40">
-          <h1 className="text-4xl lg:text-6xl mb-4 lg:mb-8 font-bold">
-            <AutoLanguage>{collectionData.label}</AutoLanguage>
-          </h1>
-          {collectionData.summary ? (
-            <p className="text-lg leading-tight lg:text-3xl max-w-3xl">
-              <AutoLanguage>{collectionData.summary}</AutoLanguage>
-            </p>
-          ) : null}
-        </div>
+      <ServerCollectionSplashImage slug="featured" collection={collectionData}>
+        <h1 className="mb-5 text-4xl font-bold lg:text-6xl">
+          <AutoLanguage>{collectionData.label}</AutoLanguage>
+        </h1>
+        {collectionData.summary && (
+          <p className="max-w-3xl text-xl font-medium leading-tight lg:text-3xl">
+            <AutoLanguage>{collectionData.summary}</AutoLanguage>
+          </p>
+        )}
       </ServerCollectionSplashImage>
+      <div className="w-full max-w-screen-xl -mt-24 px-5 lg:px-10">
+        <PortableSearch featured={featured} />
+      </div>
       <Page>
-        {collectionData?.items.map((featuredCollection) =>
+        {collectionData.items.map((featuredCollection) =>
           featuredCollection.type !== "Collection" ? null : (
             <section
               key={featuredCollection.id}
-              className="my-24"
+              className="my-16 scroll-mt-6"
               id={featuredCollection["hss:slug"].replace(/collections\//g, "")}
             >
-              <Link className="text-4xl mb-6 block hover:underline" href={`/${featuredCollection["hss:slug"]}`}>
-                <AutoLanguage>{featuredCollection.label}</AutoLanguage>
-              </Link>
-              <p className="text-xl max-w-3xl my-2">
-                <AutoLanguage html>{featuredCollection.summary}</AutoLanguage>
-              </p>
-              <FeaturedCollectionCardList
-                collections={featuredCollection.items}
-                background={(featuredCollection as any).background}
-              />
-              <div className="mt-4 flex justify-end">
-                <Link
-                  href={`/${featuredCollection["hss:slug"]}`}
-                  className="text-xl font-bold underline underline-offset-4"
-                >
-                  {featuredCollection.items.length > 0 && featuredCollection.items.every((item) => item.type === "Collection")
-                    ? t("View all collections", { count: featuredCollection.items.length })
-                    : t("View collection")}
+              <h2 className="mb-6 text-4xl">
+                <Link className="hover:underline" href={`/${featuredCollection["hss:slug"]}`}>
+                  <AutoLanguage>{featuredCollection.label}</AutoLanguage>
                 </Link>
-              </div>
+              </h2>
+              {featuredCollection.summary && (
+                <ReadMore
+                  first
+                  lines
+                  html
+                  className="my-2 max-w-3xl text-xl"
+                  label={t("Read more")}
+                  closeLabel={t("Show less")}
+                >
+                  {featuredCollection.summary}
+                </ReadMore>
+              )}
+              <FeaturedCollectionCardList
+                collections={(featuredCollection.items ?? []).filter((item) => item.type === "Collection")}
+                background={featuredCollection.background}
+                footer={
+                  <Link
+                    href={`/${featuredCollection["hss:slug"]}`}
+                    className="text-xl font-bold underline underline-offset-4"
+                  >
+                    {featuredCollection.items?.every((item) => item.type === "Collection")
+                      ? t("View all collections", { count: featuredCollection.items.length })
+                      : t("View collection")}
+                  </Link>
+                }
+              />
             </section>
           ),
         )}

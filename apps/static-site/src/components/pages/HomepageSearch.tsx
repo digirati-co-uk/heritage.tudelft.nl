@@ -15,7 +15,6 @@ export function HomepageSearch() {
             list: "grid md:grid-cols-4 grid-cols-2",
             item: "md:has-[.col-span-2]:col-span-2 md:has-[.row-span-2]:row-span-2",
           }}
-          inlist={false}
           hitComponent={SearchHitHomepage}
         />
       </div>

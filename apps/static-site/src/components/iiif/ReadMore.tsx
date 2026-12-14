@@ -2,29 +2,61 @@
 
 import type { InternationalString } from "@iiif/presentation-3";
 import { useLocale } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { AutoLanguage, type AutoLanguageProps } from "../pages/AutoLanguage";
+
+function splitParagraphs(text: string) {
+  const trimmed = text.trim();
+  const paragraphPattern = /<p(?:\s[^>]*)?>[\s\S]*?<\/p>/gi;
+  const paragraphs = trimmed.match(paragraphPattern);
+  if (paragraphs && !trimmed.replace(paragraphPattern, "").trim()) return paragraphs;
+  if (!/<[a-z][^>]*>/i.test(text)) return text.split(/\n\s*\n/);
+  return [text];
+}
 
 export function ReadMore({
   label,
   closeLabel,
   first,
+  previewSize = 1,
+  className,
+  children,
   ...props
-}: AutoLanguageProps & { label?: string; closeLabel?: string; children: InternationalString }) {
-  const [isOpen, setIsOpen] = useState(!first);
-  const lang = useLocale();
+}: AutoLanguageProps & { previewSize?: number; label?: string; closeLabel?: string; children: InternationalString }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const id = useId();
+  const locale = useLocale();
+  const localized = [children[locale], children.en, children.nl, ...Object.values(children)]
+    .map((values) => (Array.isArray(values) ? values : [values]).filter((value): value is string => !!value?.trim()))
+    .find((values) => values.length > 0);
+  const paragraphs = localized?.flatMap(splitParagraphs);
+  if (!paragraphs?.length) return null;
 
-  const text = props.children || {};
-  const values = text[lang] || text.en || text.nl || [];
+  const canExpand = first && label && paragraphs.length > previewSize;
 
   return (
-    <>
-      <AutoLanguage {...props} first={!isOpen} />
-      {values.length > 1 && label && (
-        <button className="underline text-xl" type="button" onClick={() => setIsOpen(!isOpen)}>
-          {isOpen ? closeLabel || label : label}
-        </button>
-      )}
-    </>
+    <div className={`with-link ${className ?? ""}`}>
+      <AutoLanguage {...props}>
+        {{
+          [locale]: canExpand ? paragraphs.slice(0, previewSize) : paragraphs,
+        }}
+      </AutoLanguage>
+      {canExpand ? (
+        <>
+          <div id={id} hidden={!isOpen} className="space-y-4">
+            <AutoLanguage {...props}>{{ [locale]: paragraphs.slice(previewSize) }}</AutoLanguage>
+          </div>
+          <button
+            aria-controls={id}
+            aria-expanded={isOpen}
+            className="underline underline-offset-4"
+            type="button"
+            onClick={() => setIsOpen(!isOpen)}
+          >
+            {isOpen ? closeLabel || label : label}
+          </button>
+        </>
+      ) : null}
+    </div>
   );
 }

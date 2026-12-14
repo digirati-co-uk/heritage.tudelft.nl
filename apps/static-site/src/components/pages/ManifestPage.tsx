@@ -136,7 +136,7 @@ export function ManifestPage({
 
       // Grab the Canvas ID and optional Manifest ID from the content state
       const stateCanvasId = mainTarget.source.id;
-      const stateManifestId = mainTarget.source.partOf?.[0]?.id;
+      const stateManifestId = "partOf" in mainTarget.source ? mainTarget.source.partOf?.[0]?.id : undefined;
 
       // Manifest doesn't match the current manifest
       if (stateManifestId && stateManifestId !== manifest.id) return;

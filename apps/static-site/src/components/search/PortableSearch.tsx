@@ -1,0 +1,316 @@
+"use client";
+
+import { Link } from "@/i18n/navigation";
+import type { SearchFields } from "@/search";
+import type { Collection } from "@iiif/presentation-3";
+import { useTranslations } from "next-intl";
+import { FocusScope, useModalOverlay } from "react-aria";
+import { type CSSProperties, type Ref, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useInstantSearch, useSearchBox } from "react-instantsearch";
+import { useCollectionTree } from "./CollectionFacet";
+import { SearchIcon, SearchInput, searchButton } from "./SearchControls";
+import { SearchFilters } from "./SearchFilters";
+import { SearchResults } from "./SearchResults";
+import { SearchSelection } from "./SearchSelection";
+import { SearchWrapper } from "./SearchWrapper";
+import { fullSearchHref, scopeFilter } from "./searchState";
+
+type PortableSearchProps = {
+  featured: Collection | null;
+  collection?: Collection;
+  slug?: string;
+};
+
+type View = "results" | "filters";
+const mobileQuery = "(max-width: 767px)";
+
+function subscribeToMobile(change: () => void) {
+  const media = window.matchMedia(mobileQuery);
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
+}
+
+export function PortableSearch(props: PortableSearchProps) {
+  return <PortableSearchBar key={props.slug ?? props.collection?.id} {...props} />;
+}
+
+function PortableSearchBar({ featured, collection, slug }: PortableSearchProps) {
+  const t = useTranslations();
+  const [query, setQuery] = useState("");
+  const [view, setView] = useState<View | null>(null);
+  const [activated, setActivated] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [pastAnchor, setPastAnchor] = useState(false);
+  const [position, setPosition] = useState({ below: false, height: 480 });
+  const isMobile = useSyncExternalStore(
+    subscribeToMobile,
+    () => window.matchMedia(mobileQuery).matches,
+    () => false,
+  );
+  const anchor = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
+  const filtersTrigger = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const lastTrigger = useRef<View>("results");
+  const panelId = useId();
+  const tree = useCollectionTree(featured, collection, slug);
+  const scope = slug ?? collection?.["hss:slug"];
+
+  const mobilePanel = isMobile && view !== null;
+  const collapsedOnDesktop = pastAnchor && !expanded && !view;
+  const compact = !expanded && !view;
+
+  function close() {
+    setView(null);
+    setExpanded(false);
+    requestAnimationFrame(() => {
+      if (lastTrigger.current === "filters") filtersTrigger.current?.focus({ preventScroll: true });
+      else
+        (searchTrigger.current?.getClientRects().length ? searchTrigger.current : input.current)?.focus({
+          preventScroll: true,
+        });
+    });
+  }
+
+  const { modalProps } = useModalOverlay(
+    {},
+    {
+      isOpen: mobilePanel,
+      point: null,
+      setPoint() {},
+      close,
+      open: () => setView("results"),
+      toggle: () => (view ? close() : setView("results")),
+      setOpen: (open) => (open ? setView("results") : close()),
+    },
+    root,
+  );
+
+  useEffect(() => {
+    const element = anchor.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry) return;
+      const past = entry.boundingClientRect.bottom <= 0;
+      setPastAnchor(past);
+      if (past && !root.current?.contains(document.activeElement)) {
+        setExpanded(false);
+        setView(null);
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const panelOpen = view !== null;
+
+  useEffect(() => {
+    if (!panelOpen || isMobile) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const rect = bar.current?.getBoundingClientRect();
+        if (!rect) return;
+        const above = rect.top;
+        const below = window.innerHeight - rect.bottom;
+        const placeBelow = !pastAnchor && above < 280 && below > above;
+        const height = Math.max(0, Math.floor((placeBelow ? below : above) - 12));
+        setPosition((old) => (old.below === placeBelow && old.height === height ? old : { below: placeBelow, height }));
+      });
+    };
+    measure();
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [panelOpen, isMobile, pastAnchor]);
+
+  function open(next: View) {
+    setActivated(true);
+    setView(next);
+  }
+
+  function changeQuery(next: string) {
+    setQuery(next);
+    if (next.trim() || view) open(isMobile ? "results" : (view ?? "results"));
+  }
+
+  function expand() {
+    lastTrigger.current = "results";
+    setExpanded(true);
+    requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
+  }
+
+  function toggleFilters() {
+    lastTrigger.current = "filters";
+    open(view === "filters" ? "results" : "filters");
+    if (isMobile && !view) requestAnimationFrame(() => closeButton.current?.focus({ preventScroll: true }));
+  }
+
+  return (
+    <div ref={anchor} className="min-h-12 w-full">
+      <FocusScope contain={mobilePanel}>
+        <div
+          {...modalProps}
+          ref={root}
+          role={mobilePanel ? "dialog" : undefined}
+          aria-modal={mobilePanel || undefined}
+          aria-label={mobilePanel ? t("Search in collections") : undefined}
+          onKeyDown={(event) => {
+            if (mobilePanel) modalProps.onKeyDown?.(event);
+            else if (event.key === "Escape" && (view || expanded)) {
+              event.preventDefault();
+              close();
+            }
+          }}
+          className={
+            mobilePanel
+              ? "fixed inset-0 z-[60] flex h-dvh flex-col justify-end bg-gray-200"
+              : pastAnchor
+                ? `fixed ${process.env.NODE_ENV === "development" ? "bottom-20" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"} left-4 z-40 max-w-[calc(100vw-2rem)] ${collapsedOnDesktop || (isMobile && compact) ? "" : "w-[min(56rem,calc(100vw-2rem))]"}`
+                : "relative z-30 w-full"
+          }
+        >
+          <div
+            id={panelId}
+            className={`min-h-0 flex-col overflow-hidden bg-gray-200 text-black md:absolute md:inset-x-0 md:border md:border-black/30 md:shadow-xl ${position.below ? "md:top-full" : "md:bottom-full"} ${mobilePanel ? "flex flex-1" : view ? "flex" : "hidden"}`}
+            style={{ "--portable-search-height": `${position.height}px` } as CSSProperties}
+          >
+            {activated && (
+              <SearchWrapper
+                randomizeEmpty={false}
+                initialState={(fields) => ({ query, configure: { filters: scopeFilter(fields, scope, tree.bySlug) } })}
+              >
+                {(topics, { fields }) => (
+                  <PortablePanel
+                    query={query}
+                    fields={fields}
+                    topics={topics}
+                    tree={tree}
+                    view={view}
+                    close={close}
+                    closeButton={closeButton}
+                  />
+                )}
+              </SearchWrapper>
+            )}
+          </div>
+          <div
+            ref={bar}
+            className={`flex min-h-12 items-stretch bg-white text-black shadow-sm ${mobilePanel ? "shrink-0 border-t border-black/30 pb-[env(safe-area-inset-bottom)]" : "border border-black/30"} ${compact ? "w-fit md:w-full" : "w-full"}`}
+          >
+            {compact && (
+              <button
+                ref={searchTrigger}
+                type="button"
+                className={`${searchButton} ${collapsedOnDesktop ? "" : "md:hidden"}`}
+                onClick={expand}
+                aria-label={t("Expand search")}
+              >
+                <SearchIcon name="search" />
+              </button>
+            )}
+            <SearchInput
+              inputRef={input}
+              className={collapsedOnDesktop ? "hidden" : compact ? "hidden md:flex" : ""}
+              value={query}
+              onChange={changeQuery}
+              onSearch={() => open(isMobile ? "results" : (view ?? "results"))}
+            />
+            <button
+              ref={filtersTrigger}
+              type="button"
+              className={`${searchButton} border-s border-black/20 ${view === "filters" ? "bg-gray-300" : "bg-gray-100"}`}
+              onClick={toggleFilters}
+              aria-controls={panelId}
+              aria-expanded={view === "filters"}
+              aria-label={t(view === "filters" && isMobile ? "Search results" : "Search filters")}
+            >
+              <SearchIcon name={view === "filters" && isMobile ? "results" : "filters"} />
+            </button>
+          </div>
+        </div>
+      </FocusScope>
+    </div>
+  );
+}
+
+function PortablePanel({
+  query,
+  fields,
+  topics,
+  tree,
+  view,
+  close,
+  closeButton,
+}: {
+  query: string;
+  fields: SearchFields;
+  topics: string[];
+  tree: ReturnType<typeof useCollectionTree>;
+  view: View | null;
+  close: () => void;
+  closeButton: Ref<HTMLButtonElement>;
+}) {
+  const t = useTranslations();
+  const { query: searchQuery, refine } = useSearchBox();
+  const { indexUiState } = useInstantSearch();
+  const results = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (searchQuery === query) return;
+    const timer = setTimeout(() => refine(query), 150);
+    return () => clearTimeout(timer);
+  }, [query, searchQuery, refine]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new pages and queries restart the result list.
+  useEffect(() => {
+    results.current?.scrollTo({ top: 0, behavior: "instant" });
+  }, [indexUiState.page, indexUiState.query]);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col md:max-h-[min(38rem,var(--portable-search-height))]">
+      <div className="flex shrink-0 items-start justify-end gap-1 border-b border-black/20 bg-white px-1.5 py-1">
+        <div className="mr-auto max-h-28 min-w-0 overflow-auto p-0.5 empty:hidden">
+          <SearchSelection fields={fields} tree={tree} />
+        </div>
+        <Link
+          className={searchButton}
+          href={fullSearchHref(indexUiState, fields, query)}
+          aria-label={t("Open full search results")}
+          title={t("Open full search results")}
+          prefetch={false}
+        >
+          <SearchIcon name="external" className="size-5" />
+        </Link>
+        <button ref={closeButton} type="button" className={searchButton} onClick={close} aria-label={t("Close")}>
+          <SearchIcon name="close" />
+        </button>
+      </div>
+      <div
+        className={`grid min-h-0 flex-1 ${view === "filters" ? "md:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]" : ""}`}
+      >
+        <section
+          ref={results}
+          aria-label={t("Search results")}
+          className={`min-w-0 overflow-auto overscroll-contain ${view === "filters" ? "hidden md:block" : ""}`}
+        >
+          <SearchResults tree={tree} compact />
+        </section>
+        <aside
+          aria-label={t("Search filters")}
+          className={`min-w-0 overflow-auto overscroll-contain md:border-s md:border-black/25 ${view === "filters" ? "" : "hidden"}`}
+        >
+          <SearchFilters fields={fields} topics={topics} tree={tree} />
+        </aside>
+      </div>
+    </div>
+  );
+}

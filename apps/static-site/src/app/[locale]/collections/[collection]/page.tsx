@@ -1,7 +1,10 @@
+import { PortableSearch } from "@/components/search/PortableSearch";
+import { ServerCollectionSplashImage } from "@/components/iiif/CollectionSplashImage.server";
+import { AutoLanguage } from "@/components/pages/AutoLanguage";
 import { Page } from "@/components/Page";
 import { CollectionPage2 } from "@/components/pages/CollectionPage2";
 import { baseURL, getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
-import { loadCollection } from "@/iiif";
+import { loadCollection, loadSearchCollections } from "@/iiif";
 import { getValue } from "@iiif/helpers";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
@@ -27,7 +30,6 @@ export async function generateMetadata({
     }) ?? defaultMeta.description;
   const title = makeTitle([collTitle, defaultMeta.title]);
   const url = `/collections/${collectionId}`;
-  // this page currently uses the default meta image as a 'collection image' is not available.
   return {
     metadataBase: new URL(baseURL),
     description: description,
@@ -38,13 +40,15 @@ export async function generateMetadata({
       title: title,
       type: "website",
       url: url,
-      images: [
-        {
-          url: defaultMeta.image ?? "",
-          width: defaultMeta.imageWidth,
-          height: defaultMeta.imageHeight,
-        },
-      ],
+      images: collection?.thumbnail?.[0]?.id
+        ? [collection.thumbnail[0].id]
+        : [
+            {
+              url: defaultMeta.image ?? "",
+              width: defaultMeta.imageWidth,
+              height: defaultMeta.imageHeight,
+            },
+          ],
     },
   };
 }
@@ -57,50 +61,28 @@ export default async function Collection({
   const { collection, locale } = await params;
   setRequestLocale(locale);
   const slug = `collections/${collection}`;
-  const { collection: collectionData, meta } = await loadCollection(slug);
+  const [{ collection: collectionData }, featured] = await Promise.all([
+    loadCollection(slug),
+    loadSearchCollections(),
+  ]);
 
   if (!collectionData) notFound();
 
   const colour = collectionData.background || (collectionData.partOf || []).find((c) => c.background)?.background;
 
   return (
-    <Page breadcrumbs={collectionData.partOf} current={collectionData.label} background={colour}>
-      <CollectionPage2 collection={collectionData as any} meta={meta as any} slug={slug} />
-    </Page>
+    <>
+      <ServerCollectionSplashImage slug={slug} collection={collectionData}>
+        <h1 className="max-w-4xl break-words text-4xl font-bold lg:text-6xl">
+          <AutoLanguage>{collectionData.label}</AutoLanguage>
+        </h1>
+      </ServerCollectionSplashImage>
+      <div className="w-full max-w-screen-xl -mt-24 mb-12 px-5 lg:px-10">
+        <PortableSearch featured={featured} collection={collectionData} slug={slug} />
+      </div>
+      <Page breadcrumbs={collectionData.partOf} current={collectionData.label} background={colour}>
+        <CollectionPage2 collection={collectionData} slug={slug} />
+      </Page>
+    </>
   );
 }
-
-// // Which collections should be generated at build time?
-// This doesn't work locally unless you have the test server loaded. Leaving this off for now.
-// export function getStaticPaths() {
-//   const collections = Object.entries(siteMap)
-//     .filter(([slug, obj]) => obj.type === "Collection")
-//     .map(([slug, obj]) => {
-//       return {
-//         params: {
-//           slug: slug.replace("collections/", ""),
-//         },
-//       };
-//     });
-
-//   const paths = [];
-//   for (const collection of collections) {
-//     paths.push({
-//       params: {
-//         collection: collection.params.slug,
-//         locale: "en",
-//       },
-//     });
-//     paths.push({
-//       params: {
-//         collection: collection.params.slug,
-//         locale: "nl",
-//       },
-//     });
-//   }
-
-//   return {
-//     paths,
-//     fallback: true,
-//   };
-// }

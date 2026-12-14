@@ -1,10 +1,26 @@
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Link } from "@/i18n/navigation";
-import { getTranslations } from "next-intl/server";
+import type { Collection } from "@iiif/presentation-3";
+import { loadSearchCollections } from "@/iiif";
+import { getValue } from "@iiif/helpers";
+import { FeaturedNavigation } from "./FeaturedNavigation";
+import { getLocale, getTranslations } from "next-intl/server";
 import { MobileMenu } from "./atoms/MobileMenu";
 
+function descendants(collection: Collection["items"][number]): string[] {
+  if (collection.type !== "Collection") return [];
+  return (collection.items ?? []).flatMap((child) => [`/${child["hss:slug"]}`, ...descendants(child)]);
+}
+
 export async function GlobalHeader() {
-  const t = await getTranslations();
+  const [t, locale, collection] = await Promise.all([getTranslations(), getLocale(), loadSearchCollections(true)]);
+  const links = (collection?.items ?? [])
+    .filter((item) => item.type === "Collection" && item["hss:slug"])
+    .map((item) => ({
+      href: `/${item["hss:slug"]}`,
+      title: getValue(item.label, { language: locale, fallbackLanguages: ["nl", "en"] }),
+      descendants: descendants(item),
+    }));
 
   const menu = (
     <>
@@ -13,11 +29,7 @@ export async function GlobalHeader() {
           {t("Exhibitions")}
         </Link>
       </li>
-      <li>
-        <Link className="uppercase underline-offset-4 hover:underline" href="/collections">
-          {t("Collections")}
-        </Link>
-      </li>
+      <FeaturedNavigation links={links} />
       <li>
         <Link className="uppercase underline-offset-4 hover:underline" href="/publications">
           {t("Publications")}
@@ -29,7 +41,7 @@ export async function GlobalHeader() {
         </Link>
       </li>
       <li>
-        <Link className="uppercase" href="/search">
+        <Link className="uppercase" aria-label={t("Search")} href="/search">
           <div className="transition-background duration-400 flex h-10 w-10 items-center justify-center rounded-full border border-transparent text-white hover:border-white hover:bg-white hover:bg-opacity-20">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={24} height={24}>
               <path d="M0 0h24v24H0V0z" fill="none" />
@@ -73,7 +85,7 @@ export async function GlobalHeader() {
         </div>
         <ul className="ml-auto lg:flex hidden items-center text-xs md:gap-2 md:text-base lg:gap-5">{menu}</ul>
         <div className="justify-self-end sm:ml-auto lg:hidden">
-          <Link className="uppercase" href="/search">
+          <Link className="uppercase" aria-label={t("Search")} href="/search">
             <div className="transition-background duration-400 flex h-10 w-10 items-center justify-center rounded-full text-white hover:bg-white hover:bg-opacity-20">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={24} height={24}>
                 <path d="M0 0h24v24H0V0z" fill="none" />

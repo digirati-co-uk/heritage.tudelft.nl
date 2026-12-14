@@ -1,14 +1,12 @@
 import { Page } from "@/components/Page";
 import { SearchPage } from "@/components/pages/SearchPage";
 import { getBasicMetadata, getDefaultMetaMdx, getMdx, makeTitle } from "@/helpers/metadata";
-import { loadCollection } from "@/iiif";
+import { loadSearchCollections } from "@/iiif";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
-import { getTranslations } from "next-intl/server";
 
 export async function generateMetadata(data: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const params = await data.params;
-  const t = await getTranslations();
   const path = "/search";
   const defaultMeta = getDefaultMetaMdx({ params: { locale: params.locale } });
   const page = getMdx({ params: { pageName: "Search", path: path, locale: params.locale } });
@@ -32,11 +30,11 @@ export async function generateMetadata(data: { params: Promise<{ locale: string 
 export default async function Search({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { collection: featured } = await loadCollection("featured");
+  const featured = await loadSearchCollections();
   const page = getMdx({ params: { pageName: "Search", path: "/search", locale: locale } });
   return (
     <Page>
-      <SearchPage title={page.title} locale={locale} featured={featured} />
+      <SearchPage title={page.title} featured={featured} />
     </Page>
   );
 }

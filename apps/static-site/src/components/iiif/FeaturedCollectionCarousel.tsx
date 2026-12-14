@@ -3,17 +3,20 @@
 import { useTranslations } from "next-intl";
 import { Children, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
-export function FeaturedCollectionCarousel({ children }: { children: ReactNode }) {
+const arrowClass =
+  "flex size-11 shrink-0 items-center justify-center rounded-full border border-black text-3xl leading-none enabled:hover:bg-black enabled:hover:text-white disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black";
+
+export function FeaturedCollectionCarousel({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const t = useTranslations();
   const id = useId();
   const ref = useRef<HTMLUListElement>(null);
   const count = Children.count(children);
-  const [pages, setPages] = useState<number[]>([0]);
+  const [pages, setPages] = useState([0]);
   const [activePage, setActivePage] = useState(0);
 
   useEffect(() => {
     const list = ref.current;
-    if (!list || !count) return;
+    if (!list) return;
     let offsets = [0];
 
     const updateActivePage = () => {
@@ -26,13 +29,24 @@ export function FeaturedCollectionCarousel({ children }: { children: ReactNode }
       );
     };
     const measure = () => {
-      const cardWidth = list.firstElementChild?.getBoundingClientRect().width;
-      if (!cardWidth) return;
-      const perPage = Math.max(1, Math.floor(list.clientWidth / cardWidth + 0.01));
+      const first = list.children[0]?.getBoundingClientRect();
+      const second = list.children[1]?.getBoundingClientRect();
       const maxScroll = list.scrollWidth - list.clientWidth;
-      offsets = Array.from({ length: Math.ceil(count / perPage) }, (_, page) =>
-        Math.min(page * perPage * cardWidth, maxScroll),
-      );
+      offsets = [0];
+
+      if (first?.width && second && maxScroll > 1) {
+        const stride = second.left - first.left;
+        const gap = stride - first.width;
+        const perPage = Math.max(1, Math.floor((list.clientWidth + gap + 1) / stride));
+        for (let index = perPage; index < count; index += perPage) {
+          const card = list.children[index]?.getBoundingClientRect();
+          if (!card) break;
+          const offset = Math.min(card.left - first.left, maxScroll);
+          offsets.push(offset);
+          if (offset === maxScroll) break;
+        }
+      }
+
       setPages(offsets);
       updateActivePage();
     };
@@ -47,36 +61,73 @@ export function FeaturedCollectionCarousel({ children }: { children: ReactNode }
     };
   }, [count]);
 
+  function goToPage(page: number) {
+    const offset = pages[page];
+    if (offset !== undefined) ref.current?.scrollTo({ left: offset });
+  }
+
   return (
     <>
       <ul
         id={id}
         ref={ref}
         aria-label={t("Featured collections")}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: The native scroll container needs keyboard access.
-        tabIndex={0}
-        className="grid auto-cols-[85%] grid-flow-col snap-x snap-mandatory overflow-x-auto overscroll-x-contain motion-safe:scroll-smooth [scrollbar-width:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black sm:auto-cols-[50%] lg:auto-cols-[calc(100%/3)] [&::-webkit-scrollbar]:hidden"
+        tabIndex={pages.length > 1 ? 0 : undefined}
+        className="grid auto-cols-[85%] grid-flow-col snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain motion-safe:scroll-smooth [scrollbar-width:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black sm:auto-cols-[calc((100%-1rem)/2)] lg:auto-cols-[calc((100%-2rem)/3)] [&::-webkit-scrollbar]:hidden"
       >
         {children}
       </ul>
-      {pages.length > 1 ? (
-        <div className="mt-4 hidden flex-wrap justify-center sm:flex">
-          {pages.map((offset, page) => (
-            <button
-              key={page}
-              type="button"
-              aria-label={t("Collection page", { page: page + 1, total: pages.length })}
-              aria-controls={id}
-              aria-current={page === activePage ? "true" : undefined}
-              onClick={() => ref.current?.scrollTo({ left: offset })}
-              className="flex size-11 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
-            >
-              <span
-                aria-hidden="true"
-                className={`size-4 rounded-full ${page === activePage ? "bg-zinc-900" : "bg-white"}`}
-              />
-            </button>
-          ))}
+      {pages.length > 1 || footer ? (
+        <div
+          className={
+            footer ? "mt-4 flex justify-end gap-4 sm:grid sm:grid-cols-[1fr_minmax(0,2fr)_1fr] sm:items-center" : "mt-4"
+          }
+        >
+          {pages.length > 1 ? (
+            <div className="col-start-2 hidden items-center justify-center gap-3 sm:flex">
+              <button
+                type="button"
+                aria-label={t("Previous collections")}
+                aria-controls={id}
+                disabled={activePage === 0}
+                onClick={() => goToPage(activePage - 1)}
+                className={arrowClass}
+              >
+                <span aria-hidden="true">‹</span>
+              </button>
+              {count > 3 ? (
+                <div className="flex flex-wrap justify-center">
+                  {pages.map((offset, page) => (
+                    <button
+                      key={offset}
+                      type="button"
+                      aria-label={t("Collection page", { page: page + 1, total: pages.length })}
+                      aria-controls={id}
+                      aria-current={page === activePage ? "true" : undefined}
+                      onClick={() => goToPage(page)}
+                      className="flex size-11 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`rounded-full border border-black ${page === activePage ? "size-4 bg-black" : "size-3 bg-white"}`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <button
+                type="button"
+                aria-label={t("Next collections")}
+                aria-controls={id}
+                disabled={activePage === pages.length - 1}
+                onClick={() => goToPage(activePage + 1)}
+                className={arrowClass}
+              >
+                <span aria-hidden="true">›</span>
+              </button>
+            </div>
+          ) : null}
+          {footer ? <div className="col-start-3 text-right">{footer}</div> : null}
         </div>
       ) : null}
     </>

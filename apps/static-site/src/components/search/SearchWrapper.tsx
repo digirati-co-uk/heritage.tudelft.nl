@@ -1,73 +1,67 @@
 "use client";
 
-import { createTypesense } from "@/search";
-import { useEffect, useState } from "react";
+import { createTypesense, type SearchFields } from "@/search";
+import { useTranslations } from "next-intl";
+import { type ComponentProps, useEffect, useMemo, useState } from "react";
 import { InstantSearch } from "react-instantsearch";
 
 type TypesenseSearch = Awaited<ReturnType<typeof createTypesense>>;
+type InstantSearchProps = ComponentProps<typeof InstantSearch>;
 
-type SearchWrapperChildren =
-  | React.ReactNode
-  | ((facets: string[], options: { hasCollectionFacet: boolean }) => React.ReactNode);
+type SearchWrapperChildren = React.ReactNode | ((facets: string[], options: TypesenseSearch) => React.ReactNode);
 
-export function SearchWrapper(props: {
+export function SearchWrapper({
+  children,
+  routing,
+  initialState,
+  randomizeEmpty = true,
+}: {
   children: SearchWrapperChildren;
-  routing?: boolean;
+  routing?: boolean | ((fields: SearchFields, facets: string[]) => InstantSearchProps["routing"]);
+  initialState?: (fields: SearchFields) => NonNullable<InstantSearchProps["initialUiState"]>[string];
+  randomizeEmpty?: boolean;
 }) {
+  const t = useTranslations();
   const [search, setSearch] = useState<TypesenseSearch | null>(null);
-  const [error, setError] = useState<Error | null>(null);
+  const [error, setError] = useState(false);
+  const searchRouting = useMemo(
+    () => (search && typeof routing === "function" ? routing(search.fields, search.facets) : routing === true),
+    [routing, search],
+  );
 
   useEffect(() => {
     let mounted = true;
-
-    createTypesense()
+    createTypesense({ randomizeEmpty })
       .then((nextSearch) => {
-        if (mounted) {
-          setSearch(nextSearch);
-        }
+        if (mounted) setSearch(nextSearch);
       })
       .catch((err) => {
         console.error("Failed to initialize search", err);
-
-        if (mounted) {
-          setError(
-            err instanceof Error
-              ? err
-              : new Error("Failed to initialize search"),
-          );
-        }
+        if (mounted) setError(true);
       });
 
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [randomizeEmpty]);
 
-  if (error) {
+  if (error)
     return (
-      <div className="my-6 rounded-md border border-red-200 bg-red-50 p-4 text-m text-red-800">
-        Search is temporarily unavailable.
-      </div>
+      <p className="p-4 text-red-800" role="alert">
+        {t("Search unavailable")}
+      </p>
     );
-  }
-
-  if (!search) {
-    return null;
-  }
-
-  const children =
-    typeof props.children === "function"
-      ? props.children(search.facets, { hasCollectionFacet: search.hasCollectionFacet })
-      : props.children;
+  if (!search) return <output className="block p-4">{t("Searching collections")}</output>;
 
   return (
     <InstantSearch
       searchClient={search.client.searchClient}
       indexName={search.index}
-      routing={props.routing}
+      routing={searchRouting}
+      initialUiState={initialState ? { [search.index]: initialState(search.fields) } : undefined}
       future={{ preserveSharedStateOnUnmount: true }}
     >
-      {children}
+      {typeof children === "function" ? children(search.facets, search) : children}
     </InstantSearch>
   );
 }

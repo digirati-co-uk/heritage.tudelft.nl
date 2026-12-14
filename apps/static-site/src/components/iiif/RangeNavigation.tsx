@@ -62,8 +62,10 @@ export function RangeNavigation({
         parentId={parent?.id}
         onClick={() => {
           if (!item.items?.some((i) => i.type === "Range")) {
-            item.firstCanvas?.source?.id &&
-              setCurrentCanvasId(item.firstCanvas?.source?.id);
+            const source = item.firstCanvas?.source;
+            if (typeof source === "object" && source?.id) {
+              setCurrentCanvasId(source.id);
+            }
             setTimeout(() => {
               scrollToTitle();
             }, 300);
