@@ -34,7 +34,7 @@ export function SearchHit({
         </header>
         {result.summary && result.summary.value ? (
           <p
-            className="prose prose-xl leading-snug md:leading-normal"
+            className="prose prose-xl line-clamp-3 leading-snug md:leading-normal"
             dangerouslySetInnerHTML={{ __html: result.summary.value }}
           />
         ) : null}

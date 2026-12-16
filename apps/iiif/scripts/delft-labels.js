@@ -47,6 +47,12 @@ enrich(
       return { didChange };
     }
 
-    return { didChange, meta: { label: textLabel } };
+    return {
+      didChange,
+      meta: { label: textLabel, intlLabel: changedLabel },
+      search: {
+        record: { label: textLabel, full_label: changedLabel },
+      },
+    };
   }
 );

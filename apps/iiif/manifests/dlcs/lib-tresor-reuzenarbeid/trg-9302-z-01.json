@@ -7,39 +7,6 @@
             "Oosthavendam te Veere / J.G. Hameter, A. Pistoor,, A.L. Preuninger en G. Overbeck"
         ]
     },
-    "thumbnail": [
-        {
-            "id": "https://dlc.services/thumbs/7/6/8cc07f1f-22e5-4b46-8296-8371e19af86b/full/200,153/0/default.jpg",
-            "type": "Image",
-            "format": "image/jpeg",
-            "service": [
-                {
-                    "@context": "http://iiif.io/api/image/3/context.json",
-                    "id": "https://dlc.services/thumbs/v3/7/6/8cc07f1f-22e5-4b46-8296-8371e19af86b",
-                    "type": "ImageService3",
-                    "profile": "level0",
-                    "sizes": [
-                        {
-                            "width": 1024,
-                            "height": 781
-                        },
-                        {
-                            "width": 400,
-                            "height": 305
-                        },
-                        {
-                            "width": 200,
-                            "height": 153
-                        },
-                        {
-                            "width": 100,
-                            "height": 76
-                        }
-                    ]
-                }
-            ]
-        }
-    ],
     "metadata": [
         {
             "label": {
@@ -59,10 +26,10 @@
         {
             "label": {
                 "en": [
-                    "Contributors"
+                    "Author"
                 ],
                 "nl": [
-                    "Makers"
+                    "Auteur"
                 ]
             },
             "value": {
@@ -77,10 +44,10 @@
         {
             "label": {
                 "en": [
-                    "Publisher"
+                    "Publication"
                 ],
                 "nl": [
-                    "Uitgever"
+                    "Publicatie"
                 ]
             },
             "value": {
@@ -107,25 +74,28 @@
         {
             "label": {
                 "en": [
-                    "Format"
+                    "Object name"
                 ],
                 "nl": [
-                    "Formaat"
+                    "Objectnaam"
                 ]
             },
             "value": {
-                "none": [
-                    "Image"
+                "en": [
+                    "Visual Material"
+                ],
+                "nl": [
+                    "Beeldmateriaal"
                 ]
             }
         },
         {
             "label": {
                 "en": [
-                    "Description"
+                    "Physical description"
                 ],
                 "nl": [
-                    "Omschrijving"
+                    "Fysieke beschrijving"
                 ]
             },
             "value": {
@@ -140,7 +110,7 @@
                     "Notes"
                 ],
                 "nl": [
-                    "Noot"
+                    "Opmerkingen"
                 ]
             },
             "value": {
@@ -176,7 +146,7 @@
         {
             "label": {
                 "en": [
-                    "Shelf Number"
+                    "Shelf number"
                 ],
                 "nl": [
                     "Plaatsnummer"
@@ -189,22 +159,59 @@
             }
         }
     ],
+    "thumbnail": [
+        {
+            "id": "https://dlc.services/thumbs/7/6/8cc07f1f-22e5-4b46-8296-8371e19af86b/full/200,153/0/default.jpg",
+            "type": "Image",
+            "format": "image/jpeg",
+            "height": 153,
+            "width": 200,
+            "service": [
+                {
+                    "@context": "http://iiif.io/api/image/3/context.json",
+                    "id": "https://dlc.services/thumbs/v3/7/6/8cc07f1f-22e5-4b46-8296-8371e19af86b",
+                    "type": "ImageService3",
+                    "profile": "level0",
+                    "sizes": [
+                        {
+                            "width": 1024,
+                            "height": 781
+                        },
+                        {
+                            "width": 400,
+                            "height": 305
+                        },
+                        {
+                            "width": 200,
+                            "height": 153
+                        },
+                        {
+                            "width": 100,
+                            "height": 76
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
     "items": [
         {
             "id": "https://dlc.services/iiif-img/7/6/8cc07f1f-22e5-4b46-8296-8371e19af86b/canvas/c/1",
             "type": "Canvas",
+            "height": 7149,
+            "width": 9368,
             "label": {
                 "en": [
                     "Canvas 1"
                 ]
             },
-            "width": 9368,
-            "height": 7149,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/8cc07f1f-22e5-4b46-8296-8371e19af86b/full/200,153/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 153,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -242,12 +249,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/8cc07f1f-22e5-4b46-8296-8371e19af86b/canvas/c/1/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/8cc07f1f-22e5-4b46-8296-8371e19af86b/canvas/c/1",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/8cc07f1f-22e5-4b46-8296-8371e19af86b/full/1024,781/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 781,
                                 "format": "image/jpeg",
+                                "height": 781,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -258,8 +266,7 @@
                                         "height": 7149
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/8cc07f1f-22e5-4b46-8296-8371e19af86b/canvas/c/1"
+                            }
                         }
                     ]
                 }
@@ -268,18 +275,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/675b6cc4-714e-4855-b4aa-c60ac2653303/canvas/c/2",
             "type": "Canvas",
+            "height": 7161,
+            "width": 9558,
             "label": {
                 "en": [
                     "Canvas 2"
                 ]
             },
-            "width": 9558,
-            "height": 7161,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/675b6cc4-714e-4855-b4aa-c60ac2653303/full/200,150/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 150,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -317,12 +326,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/675b6cc4-714e-4855-b4aa-c60ac2653303/canvas/c/2/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/675b6cc4-714e-4855-b4aa-c60ac2653303/canvas/c/2",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/675b6cc4-714e-4855-b4aa-c60ac2653303/full/1024,767/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 767,
                                 "format": "image/jpeg",
+                                "height": 767,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -333,8 +343,7 @@
                                         "height": 7161
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/675b6cc4-714e-4855-b4aa-c60ac2653303/canvas/c/2"
+                            }
                         }
                     ]
                 }
@@ -343,18 +352,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/c9bc4466-ca99-4e08-a17b-c18a767c46bf/canvas/c/3",
             "type": "Canvas",
+            "height": 7080,
+            "width": 8494,
             "label": {
                 "en": [
                     "Canvas 3"
                 ]
             },
-            "width": 8494,
-            "height": 7080,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/c9bc4466-ca99-4e08-a17b-c18a767c46bf/full/200,167/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 167,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -392,12 +403,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/c9bc4466-ca99-4e08-a17b-c18a767c46bf/canvas/c/3/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/c9bc4466-ca99-4e08-a17b-c18a767c46bf/canvas/c/3",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/c9bc4466-ca99-4e08-a17b-c18a767c46bf/full/1024,854/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 854,
                                 "format": "image/jpeg",
+                                "height": 854,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -408,8 +420,7 @@
                                         "height": 7080
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/c9bc4466-ca99-4e08-a17b-c18a767c46bf/canvas/c/3"
+                            }
                         }
                     ]
                 }
@@ -418,18 +429,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/96b33e5b-1b31-4d1f-8fb0-5e6240920a6a/canvas/c/4",
             "type": "Canvas",
+            "height": 7022,
+            "width": 9524,
             "label": {
                 "en": [
                     "Canvas 4"
                 ]
             },
-            "width": 9524,
-            "height": 7022,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/96b33e5b-1b31-4d1f-8fb0-5e6240920a6a/full/200,147/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 147,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -467,12 +480,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/96b33e5b-1b31-4d1f-8fb0-5e6240920a6a/canvas/c/4/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/96b33e5b-1b31-4d1f-8fb0-5e6240920a6a/canvas/c/4",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/96b33e5b-1b31-4d1f-8fb0-5e6240920a6a/full/1024,755/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 755,
                                 "format": "image/jpeg",
+                                "height": 755,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -483,8 +497,7 @@
                                         "height": 7022
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/96b33e5b-1b31-4d1f-8fb0-5e6240920a6a/canvas/c/4"
+                            }
                         }
                     ]
                 }
@@ -493,18 +506,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/b9a4470e-6042-4ea3-9a58-8e778beefbc0/canvas/c/5",
             "type": "Canvas",
+            "height": 9592,
+            "width": 7128,
             "label": {
                 "en": [
                     "Canvas 5"
                 ]
             },
-            "width": 7128,
-            "height": 9592,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/b9a4470e-6042-4ea3-9a58-8e778beefbc0/full/149,200/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 200,
+                    "width": 149,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -542,12 +557,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/b9a4470e-6042-4ea3-9a58-8e778beefbc0/canvas/c/5/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/b9a4470e-6042-4ea3-9a58-8e778beefbc0/canvas/c/5",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/b9a4470e-6042-4ea3-9a58-8e778beefbc0/full/761,1024/0/default.jpg",
                                 "type": "Image",
-                                "width": 761,
-                                "height": 1024,
                                 "format": "image/jpeg",
+                                "height": 1024,
+                                "width": 761,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -558,8 +574,7 @@
                                         "height": 9592
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/b9a4470e-6042-4ea3-9a58-8e778beefbc0/canvas/c/5"
+                            }
                         }
                     ]
                 }
@@ -568,18 +583,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/2d80346f-ec9a-4f95-9024-ebe911359c4f/canvas/c/6",
             "type": "Canvas",
+            "height": 6892,
+            "width": 9060,
             "label": {
                 "en": [
                     "Canvas 6"
                 ]
             },
-            "width": 9060,
-            "height": 6892,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/2d80346f-ec9a-4f95-9024-ebe911359c4f/full/200,152/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 152,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -617,12 +634,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/2d80346f-ec9a-4f95-9024-ebe911359c4f/canvas/c/6/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/2d80346f-ec9a-4f95-9024-ebe911359c4f/canvas/c/6",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/2d80346f-ec9a-4f95-9024-ebe911359c4f/full/1024,779/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 779,
                                 "format": "image/jpeg",
+                                "height": 779,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -633,8 +651,7 @@
                                         "height": 6892
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/2d80346f-ec9a-4f95-9024-ebe911359c4f/canvas/c/6"
+                            }
                         }
                     ]
                 }
@@ -643,18 +660,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/91ad7952-c7d5-4a0e-99a4-f32af2b9ec56/canvas/c/7",
             "type": "Canvas",
+            "height": 7387,
+            "width": 9501,
             "label": {
                 "en": [
                     "Canvas 7"
                 ]
             },
-            "width": 9501,
-            "height": 7387,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/91ad7952-c7d5-4a0e-99a4-f32af2b9ec56/full/200,155/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 155,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -692,12 +711,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/91ad7952-c7d5-4a0e-99a4-f32af2b9ec56/canvas/c/7/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/91ad7952-c7d5-4a0e-99a4-f32af2b9ec56/canvas/c/7",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/91ad7952-c7d5-4a0e-99a4-f32af2b9ec56/full/1024,796/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 796,
                                 "format": "image/jpeg",
+                                "height": 796,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -708,8 +728,7 @@
                                         "height": 7387
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/91ad7952-c7d5-4a0e-99a4-f32af2b9ec56/canvas/c/7"
+                            }
                         }
                     ]
                 }
@@ -718,18 +737,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/584fd6be-9698-4236-ab96-e51ebf4691ac/canvas/c/8",
             "type": "Canvas",
+            "height": 7355,
+            "width": 9462,
             "label": {
                 "en": [
                     "Canvas 8"
                 ]
             },
-            "width": 9462,
-            "height": 7355,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/584fd6be-9698-4236-ab96-e51ebf4691ac/full/200,155/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 155,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -767,12 +788,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/584fd6be-9698-4236-ab96-e51ebf4691ac/canvas/c/8/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/584fd6be-9698-4236-ab96-e51ebf4691ac/canvas/c/8",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/584fd6be-9698-4236-ab96-e51ebf4691ac/full/1024,796/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 796,
                                 "format": "image/jpeg",
+                                "height": 796,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -783,8 +805,7 @@
                                         "height": 7355
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/584fd6be-9698-4236-ab96-e51ebf4691ac/canvas/c/8"
+                            }
                         }
                     ]
                 }
@@ -793,18 +814,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/aef0ba6d-e4d2-4685-bf66-3099b7c59841/canvas/c/9",
             "type": "Canvas",
+            "height": 7098,
+            "width": 9335,
             "label": {
                 "en": [
                     "Canvas 9"
                 ]
             },
-            "width": 9335,
-            "height": 7098,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/aef0ba6d-e4d2-4685-bf66-3099b7c59841/full/200,152/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 152,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -842,12 +865,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/aef0ba6d-e4d2-4685-bf66-3099b7c59841/canvas/c/9/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/aef0ba6d-e4d2-4685-bf66-3099b7c59841/canvas/c/9",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/aef0ba6d-e4d2-4685-bf66-3099b7c59841/full/1024,779/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 779,
                                 "format": "image/jpeg",
+                                "height": 779,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -858,8 +882,7 @@
                                         "height": 7098
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/aef0ba6d-e4d2-4685-bf66-3099b7c59841/canvas/c/9"
+                            }
                         }
                     ]
                 }
@@ -868,18 +891,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/31f935c4-2fbb-40d8-9129-bf8a10c9ea91/canvas/c/10",
             "type": "Canvas",
+            "height": 7158,
+            "width": 9347,
             "label": {
                 "en": [
                     "Canvas 10"
                 ]
             },
-            "width": 9347,
-            "height": 7158,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/31f935c4-2fbb-40d8-9129-bf8a10c9ea91/full/200,153/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 153,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -917,12 +942,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/31f935c4-2fbb-40d8-9129-bf8a10c9ea91/canvas/c/10/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/31f935c4-2fbb-40d8-9129-bf8a10c9ea91/canvas/c/10",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/31f935c4-2fbb-40d8-9129-bf8a10c9ea91/full/1024,784/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 784,
                                 "format": "image/jpeg",
+                                "height": 784,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -933,8 +959,7 @@
                                         "height": 7158
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/31f935c4-2fbb-40d8-9129-bf8a10c9ea91/canvas/c/10"
+                            }
                         }
                     ]
                 }
@@ -943,18 +968,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/b82b05a6-a84c-4d7c-884d-98fea9e7a3f6/canvas/c/11",
             "type": "Canvas",
+            "height": 7070,
+            "width": 9331,
             "label": {
                 "en": [
                     "Canvas 11"
                 ]
             },
-            "width": 9331,
-            "height": 7070,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/b82b05a6-a84c-4d7c-884d-98fea9e7a3f6/full/200,152/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 152,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -992,12 +1019,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/b82b05a6-a84c-4d7c-884d-98fea9e7a3f6/canvas/c/11/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/b82b05a6-a84c-4d7c-884d-98fea9e7a3f6/canvas/c/11",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/b82b05a6-a84c-4d7c-884d-98fea9e7a3f6/full/1024,776/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 776,
                                 "format": "image/jpeg",
+                                "height": 776,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -1008,8 +1036,7 @@
                                         "height": 7070
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/b82b05a6-a84c-4d7c-884d-98fea9e7a3f6/canvas/c/11"
+                            }
                         }
                     ]
                 }
@@ -1018,18 +1045,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/da48e307-fb57-4755-a6a9-0bdad6cc4e74/canvas/c/12",
             "type": "Canvas",
+            "height": 6235,
+            "width": 8363,
             "label": {
                 "en": [
                     "Canvas 12"
                 ]
             },
-            "width": 8363,
-            "height": 6235,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/da48e307-fb57-4755-a6a9-0bdad6cc4e74/full/200,149/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 149,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -1067,12 +1096,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/da48e307-fb57-4755-a6a9-0bdad6cc4e74/canvas/c/12/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/da48e307-fb57-4755-a6a9-0bdad6cc4e74/canvas/c/12",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/da48e307-fb57-4755-a6a9-0bdad6cc4e74/full/1024,763/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 763,
                                 "format": "image/jpeg",
+                                "height": 763,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -1083,8 +1113,7 @@
                                         "height": 6235
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/da48e307-fb57-4755-a6a9-0bdad6cc4e74/canvas/c/12"
+                            }
                         }
                     ]
                 }
@@ -1093,18 +1122,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/b3a3debd-ad1f-4c4a-a665-8fabceded956/canvas/c/13",
             "type": "Canvas",
+            "height": 6247,
+            "width": 8339,
             "label": {
                 "en": [
                     "Canvas 13"
                 ]
             },
-            "width": 8339,
-            "height": 6247,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/b3a3debd-ad1f-4c4a-a665-8fabceded956/full/200,150/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 150,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -1142,12 +1173,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/b3a3debd-ad1f-4c4a-a665-8fabceded956/canvas/c/13/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/b3a3debd-ad1f-4c4a-a665-8fabceded956/canvas/c/13",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/b3a3debd-ad1f-4c4a-a665-8fabceded956/full/1024,767/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 767,
                                 "format": "image/jpeg",
+                                "height": 767,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -1158,8 +1190,7 @@
                                         "height": 6247
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/b3a3debd-ad1f-4c4a-a665-8fabceded956/canvas/c/13"
+                            }
                         }
                     ]
                 }
@@ -1168,18 +1199,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/f74232e3-ab35-4bc8-8f00-e683cb9a0ca4/canvas/c/14",
             "type": "Canvas",
+            "height": 7053,
+            "width": 9500,
             "label": {
                 "en": [
                     "Canvas 14"
                 ]
             },
-            "width": 9500,
-            "height": 7053,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/f74232e3-ab35-4bc8-8f00-e683cb9a0ca4/full/200,148/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 148,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -1217,12 +1250,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/f74232e3-ab35-4bc8-8f00-e683cb9a0ca4/canvas/c/14/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/f74232e3-ab35-4bc8-8f00-e683cb9a0ca4/canvas/c/14",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/f74232e3-ab35-4bc8-8f00-e683cb9a0ca4/full/1024,760/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 760,
                                 "format": "image/jpeg",
+                                "height": 760,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -1233,8 +1267,7 @@
                                         "height": 7053
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/f74232e3-ab35-4bc8-8f00-e683cb9a0ca4/canvas/c/14"
+                            }
                         }
                     ]
                 }
@@ -1243,18 +1276,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/d2c92442-9210-4e6c-9a5f-7f39229c8a1c/canvas/c/15",
             "type": "Canvas",
+            "height": 7146,
+            "width": 9443,
             "label": {
                 "en": [
                     "Canvas 15"
                 ]
             },
-            "width": 9443,
-            "height": 7146,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/d2c92442-9210-4e6c-9a5f-7f39229c8a1c/full/200,151/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 151,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -1292,12 +1327,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/d2c92442-9210-4e6c-9a5f-7f39229c8a1c/canvas/c/15/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/d2c92442-9210-4e6c-9a5f-7f39229c8a1c/canvas/c/15",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/d2c92442-9210-4e6c-9a5f-7f39229c8a1c/full/1024,775/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 775,
                                 "format": "image/jpeg",
+                                "height": 775,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -1308,8 +1344,7 @@
                                         "height": 7146
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/d2c92442-9210-4e6c-9a5f-7f39229c8a1c/canvas/c/15"
+                            }
                         }
                     ]
                 }
@@ -1318,18 +1353,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/6826ee6a-6221-4cc6-ab82-f29a95121b48/canvas/c/16",
             "type": "Canvas",
+            "height": 7044,
+            "width": 9601,
             "label": {
                 "en": [
                     "Canvas 16"
                 ]
             },
-            "width": 9601,
-            "height": 7044,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/6826ee6a-6221-4cc6-ab82-f29a95121b48/full/200,147/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 147,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -1367,12 +1404,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/6826ee6a-6221-4cc6-ab82-f29a95121b48/canvas/c/16/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/6826ee6a-6221-4cc6-ab82-f29a95121b48/canvas/c/16",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/6826ee6a-6221-4cc6-ab82-f29a95121b48/full/1024,751/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 751,
                                 "format": "image/jpeg",
+                                "height": 751,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -1383,8 +1421,7 @@
                                         "height": 7044
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/6826ee6a-6221-4cc6-ab82-f29a95121b48/canvas/c/16"
+                            }
                         }
                     ]
                 }
@@ -1393,18 +1430,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/b857e36a-dc5a-45d1-b5a4-4589eb8da3bc/canvas/c/17",
             "type": "Canvas",
+            "height": 7153,
+            "width": 9177,
             "label": {
                 "en": [
                     "Canvas 17"
                 ]
             },
-            "width": 9177,
-            "height": 7153,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/b857e36a-dc5a-45d1-b5a4-4589eb8da3bc/full/200,156/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 156,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -1442,12 +1481,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/b857e36a-dc5a-45d1-b5a4-4589eb8da3bc/canvas/c/17/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/b857e36a-dc5a-45d1-b5a4-4589eb8da3bc/canvas/c/17",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/b857e36a-dc5a-45d1-b5a4-4589eb8da3bc/full/1024,798/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 798,
                                 "format": "image/jpeg",
+                                "height": 798,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -1458,8 +1498,7 @@
                                         "height": 7153
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/b857e36a-dc5a-45d1-b5a4-4589eb8da3bc/canvas/c/17"
+                            }
                         }
                     ]
                 }
@@ -1468,18 +1507,20 @@
         {
             "id": "https://dlc.services/iiif-img/7/6/341ecfdb-0bc4-407a-8f69-1dd57d0f2c39/canvas/c/18",
             "type": "Canvas",
+            "height": 7332,
+            "width": 9443,
             "label": {
                 "en": [
                     "Canvas 18"
                 ]
             },
-            "width": 9443,
-            "height": 7332,
             "thumbnail": [
                 {
                     "id": "https://dlc.services/thumbs/7/6/341ecfdb-0bc4-407a-8f69-1dd57d0f2c39/full/200,155/0/default.jpg",
                     "type": "Image",
                     "format": "image/jpeg",
+                    "height": 155,
+                    "width": 200,
                     "service": [
                         {
                             "@context": "http://iiif.io/api/image/3/context.json",
@@ -1517,12 +1558,13 @@
                             "id": "https://dlc.services/iiif-img/7/6/341ecfdb-0bc4-407a-8f69-1dd57d0f2c39/canvas/c/18/page/image",
                             "type": "Annotation",
                             "motivation": "painting",
+                            "target": "https://dlc.services/iiif-img/7/6/341ecfdb-0bc4-407a-8f69-1dd57d0f2c39/canvas/c/18",
                             "body": {
                                 "id": "https://dlc.services/iiif-img/7/6/341ecfdb-0bc4-407a-8f69-1dd57d0f2c39/full/1024,795/0/default.jpg",
                                 "type": "Image",
-                                "width": 1024,
-                                "height": 795,
                                 "format": "image/jpeg",
+                                "height": 795,
+                                "width": 1024,
                                 "service": [
                                     {
                                         "@context": "http://iiif.io/api/image/3/context.json",
@@ -1533,8 +1575,7 @@
                                         "height": 7332
                                     }
                                 ]
-                            },
-                            "target": "https://dlc.services/iiif-img/7/6/341ecfdb-0bc4-407a-8f69-1dd57d0f2c39/canvas/c/18"
+                            }
                         }
                     ]
                 }
