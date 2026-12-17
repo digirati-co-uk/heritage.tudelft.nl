@@ -1,3 +1,5 @@
+import { thumbnailOverrides } from "../iiif/helpers/thumbnail-overrides.js";
+import { thumbnailUrl } from "../iiif/helpers/thumbnails.js";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
@@ -188,7 +190,10 @@ export function prepareManifestDocuments(records, parents, exhibitionCollections
   return { documents, excludedIds };
 }
 
-export function preparePublicationDocuments(publications, parents) {
+export function preparePublicationDocuments(publications, parents, records = [], overrides = thumbnailOverrides) {
+  // Keep illustration-only manifests available as covers even though they are
+  // deliberately excluded from public search results. No remote requests.
+  const images = new Map(records.filter(record => record.thumbnail).map(record => [record.slug, record.thumbnail]));
   const byId = new Map();
   for (const publication of publications) {
     if (!byId.has(publication.id)) byId.set(publication.id, []);
@@ -203,7 +208,15 @@ export function preparePublicationDocuments(publications, parents) {
     const plaintext = new Set();
     const related = new Set();
     let year;
-    let thumbnail;
+    const slug = `publications/${id}`;
+    // Prefer an authored cover in either language over any automatic choice.
+    // Contentlayer gives us the IIIF references in article order. Skip missing
+    // sources and try the other translation before falling back to an icon.
+    const explicit = ordered.find(entry => entry.image)?.image;
+    const thumbnail = overrides[slug] || thumbnailUrl(explicit) || ordered
+      .flatMap(entry => entry.referencedIIIF || [])
+      .map(reference => images.get(reference))
+      .find(Boolean);
     for (const publication of ordered) {
       fullLabel[publication.lang] = [publication.title];
       if (publication.description) fullSummary[publication.lang] = [publication.description];
@@ -217,12 +230,11 @@ export function preparePublicationDocuments(publications, parents) {
         if (trimmed.startsWith("collections/")) related.add(trimmed);
       }
       year ??= searchYear(publication.date);
-      thumbnail ||= publication.image;
     }
 
     return {
-      id: `publications/${id}`,
-      slug: `publications/${id}`,
+      id: slug,
+      slug,
       label: preferred.title,
       full_label: fullLabel,
       summary: preferred.description || Object.values(fullSummary)[0]?.[0],

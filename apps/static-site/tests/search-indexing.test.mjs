@@ -144,3 +144,14 @@ test("editorial exhibitions match collection and ancestor searches without chang
   assert.equal(documents[0].slug, "exhibitions/exhibition");
   assert.deepEqual(documents[1].collectionSlugs, []);
 });
+
+test("publication covers prefer overrides, then either language's cover, then the first usable illustration", () => {
+  const article = { id: "story", title: "Story", lang: "en", referencedIIIF: ["manifests/missing", "manifests/picture"] };
+  const records = [{ slug: "manifests/picture", thumbnail: "picture.jpg", collections: ["collections/illustrations"] }];
+  const cover = (translations, overrides) => preparePublicationDocuments(translations, new Map(), records, overrides)[0].thumbnail;
+  assert.equal(cover([article]), "picture.jpg");
+  const translated = { ...article, lang: "nl", image: "cover.jpg" };
+  assert.equal(cover([article, translated]), "cover.jpg");
+  assert.equal(cover([translated], { "publications/story": "override.jpg" }), "override.jpg");
+  assert.equal(cover([{ ...article, referencedIIIF: [] }]), undefined);
+});

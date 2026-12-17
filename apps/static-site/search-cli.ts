@@ -128,7 +128,7 @@ async function indexManifests(options: {
 
   const parents = createCollectionParents(records, generatedCollections);
   const { documents } = prepareManifestDocuments(records, parents, exhibitionCollections);
-  const allDocuments = [...documents, ...preparePublicationDocuments(publications, parents)];
+  const allDocuments = [...documents, ...preparePublicationDocuments(publications, parents, records)];
   if (!documents.length) throw new Error("The IIIF build produced no searchable documents.");
   const expectedIds = documentIds(allDocuments);
 
