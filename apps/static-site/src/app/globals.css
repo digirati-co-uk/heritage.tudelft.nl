@@ -401,6 +401,27 @@ body.dev .delft-toc-contents {
   }
 }
 
+/*
+ * Homepage shuffle (see HomepageSearch). The new card is already in place underneath; the old one fades and settles
+ * away above it, slot by slot in reading order, so the grid never moves.
+ */
+.homepage-card-leaving {
+  animation: homepage-card-leave 320ms cubic-bezier(0.4, 0, 0.2, 1) var(--homepage-swap-delay, 0ms) both;
+}
+
+@keyframes homepage-card-leave {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .homepage-card-leaving {
+    display: none;
+  }
+}
+
 .mobile-menu[open] {
   animation: menu-drop 320ms cubic-bezier(0.32, 0.72, 0, 1);
 }

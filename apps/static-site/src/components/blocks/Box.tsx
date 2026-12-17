@@ -1,13 +1,15 @@
-import { block } from "@page-blocks/react";
-import { z } from "zod";
-import { Link } from "@/i18n/navigation";
 import {
   boxCollectionSource,
   boxExhibitionSource,
   boxManifestSource,
   boxPublicationSource,
 } from "@/blocks/sources/box-source";
+import { Link } from "@/i18n/navigation";
+import { block } from "@page-blocks/react";
 import { twMerge } from "tailwind-merge";
+import { z } from "zod";
+import { ThumbnailIcon } from "../ThumbnailIcon";
+import { BoxImage } from "./BoxImage";
 
 const boxProps = z.object({
   title: z.string(),
@@ -35,29 +37,53 @@ const boxProps = z.object({
   className: z.string().optional(),
 });
 
-export function Box(props: z.infer<typeof boxProps> & { onImageError?: () => void }) {
+export function BoxView(
+  props: z.infer<typeof boxProps> & {
+    onImageError?: () => void;
+    fallbackType?: string;
+    /** Hide the background until it has loaded and decoded, then fade it in. Needs JavaScript to show the image. */
+    fadeInImage?: boolean;
+    /** A visual copy with no link, hidden from assistive technology and unreachable by focus or pointer. */
+    decorative?: boolean;
+  },
+) {
   const filters = props.unfiltered ? "" : "grayscale";
   const fallbackBackground = props.fallbackBackgroundColor || "bg-yellow-400";
-  const backgroundColorBlend = props.backgroundImage
-    ? "mix-blend-multiply"
-    : "";
+  const backgroundColorBlend = props.backgroundImage ? "mix-blend-multiply" : "";
   const titleSize = props.small ? "md:text-xl" : "text-2xl md:text-4xl";
   const titleClamp = props.small ? "line-clamp-4" : "line-clamp-3";
 
   const fullHeight = props.fullHeight ? "h-full" : "aspect-square";
+  const contentClassName = `z-2 relative p-5 ${
+    props.dark ? "text-black" : "text-white"
+  }  flex h-full w-full flex-col justify-between gap-3 no-underline`;
+
+  const content = (
+    <>
+      <div className="text-md text-center font-mono uppercase">{props.type}</div>
+      <div
+        className={`mx-auto max-w-full overflow-hidden hyphens-auto [hyphenate-limit-chars:12_4_6] [hyphenate-limit-last:always] [overflow-wrap:break-word] [word-break:normal] text-center ${titleSize} ${titleClamp} font-medium`}
+      >
+        {props.title}
+      </div>
+      <div className="text-center">{props.subtitle || " "}</div>
+    </>
+  );
 
   return (
     <div
-      className={twMerge(
-        `cut-corners group relative flex`,
-        props.className,
-        fullHeight,
-      )}
+      aria-hidden={props.decorative || undefined}
+      inert={props.decorative || undefined}
+      className={twMerge("cut-corners group relative flex", props.className, fullHeight)}
     >
-      <div
-        className={`z-1 absolute inset-0 overflow-hidden ${fallbackBackground}`}
-      >
-        {props.backgroundImage ? (
+      <div className={`z-1 absolute inset-0 overflow-hidden ${fallbackBackground}`}>
+        {props.backgroundImage && props.fadeInImage ? (
+          <BoxImage
+            className={`h-full w-full object-cover ${filters} scale-105 [transition:opacity_500ms_ease-out,transform_1000ms_ease-in-out] group-hover:scale-110 motion-reduce:[transition:transform_1000ms_ease-in-out]`}
+            src={props.backgroundImage}
+            onError={props.onImageError}
+          />
+        ) : props.backgroundImage ? (
           <img
             alt=""
             className={`h-full w-full object-cover ${filters} scale-105 transition-transform duration-1000 ease-in-out group-hover:scale-110`}
@@ -66,30 +92,33 @@ export function Box(props: z.infer<typeof boxProps> & { onImageError?: () => voi
           />
         ) : null}
         {props.backgroundColor ? (
-          <div
-            className={`absolute inset-0 ${backgroundColorBlend} ${props.backgroundColor} pointer-events-none`}
-          ></div>
+          <div className={`absolute inset-0 ${backgroundColorBlend} ${props.backgroundColor} pointer-events-none`} />
         ) : null}
+        {!props.backgroundImage && props.fallbackType && (
+          <ThumbnailIcon
+            type={props.fallbackType}
+            className="absolute -bottom-[14%] -right-[10%] w-[78%] -rotate-12 text-black/10"
+          />
+        )}
       </div>
-      <Link
-        href={props.link || "/"}
-        className={`z-2 relative p-5 ${
-          props.dark ? "text-black" : "text-white"
-        }  flex h-full w-full flex-col justify-between gap-3 no-underline`}
-      >
-        <div className="text-md text-center font-mono uppercase">
-          {props.type}
-        </div>
-        <div
-          className={`mx-auto max-w-full overflow-hidden hyphens-auto [hyphenate-limit-chars:12_4_6] [hyphenate-limit-last:always] [overflow-wrap:break-word] [word-break:normal] text-center ${titleSize} ${titleClamp} font-medium`}
-        >
-          {props.title}
-        </div>
-        <div className="text-center">{props.subtitle || " "}</div>
-      </Link>
+      {props.decorative ? (
+        <div className={contentClassName}>{content}</div>
+      ) : (
+        <Link href={props.link || "/"} className={contentClassName}>
+          {content}
+        </Link>
+      )}
     </div>
   );
 }
+
+/**
+ * The Box as Page Blocks sees it. Blocks type every prop outside the schema as a render function, so the view-only
+ * options (fadeInImage, decorative, fallbackType) are left off here; code that needs them uses BoxView.
+ */
+export const Box: (
+  props: Omit<Parameters<typeof BoxView>[0], "fadeInImage" | "decorative" | "fallbackType">,
+) => ReturnType<typeof BoxView> = BoxView;
 
 export const PublicationBox = block(
   {

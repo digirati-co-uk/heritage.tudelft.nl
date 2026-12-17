@@ -153,6 +153,31 @@ Stop the local search containers with:
 docker compose -f apps/static-site/docker-compose.typesense.yml down
 ```
 
+### Search and homepage thumbnails
+
+Set an image URL in `apps/iiif/helpers/thumbnail-overrides.js` to pin a cover.
+Use `collections/<slug>`, `manifests/<slug>` (including exhibitions) or
+`publications/<slug>` without a language prefix. The example entries are commented
+out. Remove an entry to restore automatic selection. These are card images, so
+the independent hero crops in `collection-covers.json` stay unchanged.
+
+- Collections keep their own thumbnail or inherit the first available one in
+  collection order, including nested items. The Delft finalizer must run after
+  HSS's `collection-thumbnail` step to copy that result into search.
+- For manifests without a thumbnail, the extractor looks for a DLCS painting
+  service in canvas order, skipping text. The size presets and URL rules live in
+  `apps/iiif/helpers/thumbnails.js`. Custom regions, rotations and other hosts
+  keep their original URLs.
+- Publications prefer the explicit image in either language before using the
+  first available IIIF illustration. Illustration-only objects remain hidden
+  from search. Missing or failed images use the category icon.
+- Set `animateShuffle` to `false` on the HomepageSearch block to turn off the
+  staggered swap. Image loading and the system reduced-motion setting work
+  independently of this option.
+
+Run the refresh commands below after editing covers. Use Shuffle to replace a
+selection saved in an existing browser tab.
+
 ### Updating the search index
 
 The search index is managed by `apps/static-site/search-cli.ts`. The CLI expects

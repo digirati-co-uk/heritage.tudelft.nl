@@ -6,9 +6,9 @@ import { getValue } from "@iiif/helpers";
 import type { InternationalString } from "@iiif/presentation-3";
 import { block } from "@page-blocks/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { Box } from "../blocks/Box";
+import { BoxView } from "../blocks/Box";
 import { usePageTypeLabel } from "../search/SearchFilters";
 
 const mainTypes = ["Object", "Exhibition", "Collection", "Publication"];
@@ -34,6 +34,12 @@ const defaultCategoryColors = {
   collection: "bg-blue-500",
   publication: "bg-purple-400",
 } satisfies Record<CategoryColorKey, ColorClassName>;
+
+// A shuffle swaps the cards one after another in reading order: each slot's old card fades away over its new one.
+const swapStaggerMs = 40;
+const swapDurationMs = 320;
+// How long a shuffle may wait for the new images before swapping anyway; late images then fade in on their own.
+const swapImageWaitMs = 1200;
 
 type HomepageSearchSize = keyof typeof gridSizeClassNames;
 type ColorClassName = (typeof colorClassNames)[number];
@@ -63,6 +69,7 @@ export function HomepageSearch({
   publicationColor = defaultCategoryColors.publication,
   randomizeCategorySlots = false,
   showShuffle = true,
+  animateShuffle = true,
   size = "small",
   title = "From our collection",
 }: {
@@ -75,6 +82,7 @@ export function HomepageSearch({
   publicationColor?: ColorClassName;
   randomizeCategorySlots?: boolean;
   showShuffle?: boolean;
+  animateShuffle?: boolean;
   size?: HomepageSearchSize;
   title?: string;
 }) {
@@ -83,6 +91,11 @@ export function HomepageSearch({
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [shuffle, setShuffle] = useState(0);
+  // The cards being replaced, kept slot by slot until their exit has played.
+  const [leaving, setLeaving] = useState<HomepageHit[]>([]);
+  // Read when results arrive, without restarting the request when they change.
+  const shown = useRef<HomepageHit[]>([]);
+  const animate = useRef(animateShuffle);
   const colorOptions = {
     useCategoryColors,
     categoryColors: {
@@ -95,7 +108,7 @@ export function HomepageSearch({
 
   useEffect(() => {
     // Persist only the visible cards. Repeating a seeded query can still return different records.
-    const key = `homepage:${TYPESENSE_COLLECTION_NAME}:${count}:${includeMainCategories}:${randomizeCategorySlots}`;
+    const key = `homepage:v2:${TYPESENSE_COLLECTION_NAME}:${count}:${includeMainCategories}:${randomizeCategorySlots}`;
     const cached = !shuffle && getSessionJSON<HomepageHit[]>(key);
     if (cached && Array.isArray(cached) && cached.length) {
       setHits(cached);
@@ -109,19 +122,18 @@ export function HomepageSearch({
     getHomepageHits(signal, count, includeMainCategories, randomizeCategorySlots, createSeed())
       .then(async (cards) => {
         if (!cards.length) throw new Error("No homepage results");
-        const collections = cards.filter((card) => card.type === "Collection" && !card.thumbnail);
-        if (collections.length) {
-          // Use a member object as the cover when the collection has no image of its own.
-          const covers = await searchCards(
-            collections.map((card) => `type:=Object && collectionSlugs:=\`${card.slug}\``),
-            1,
-            signal,
-          ).catch(() => []);
-          collections.forEach((card, i) => {
-            card.thumbnail = covers[i]?.[0]?.thumbnail;
-          });
-        }
         if (signal.aborted) return;
+        const previous = shown.current;
+        if (animate.current && previous.length) {
+          // Keep the current cards until the new images are ready, so each card arrives whole.
+          await preloadImages(
+            cards.map((card) => card.thumbnail),
+            signal,
+            swapImageWaitMs,
+          );
+          if (signal.aborted) return;
+          if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setLeaving(previous);
+        }
         setHits(cards);
         setSessionJSON(key, cards);
       })
@@ -137,6 +149,17 @@ export function HomepageSearch({
     return () => controller.abort();
   }, [count, includeMainCategories, randomizeCategorySlots, shuffle]);
 
+  useEffect(() => {
+    shown.current = hits;
+    animate.current = animateShuffle;
+  }, [hits, animateShuffle]);
+
+  useEffect(() => {
+    if (!leaving.length) return;
+    const timer = setTimeout(() => setLeaving([]), (leaving.length - 1) * swapStaggerMs + swapDurationMs + 100);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+
   return (
     <section data-homepage-search="" aria-busy={loading} className="mb-12 mt-6">
       <div className="mb-6 flex items-center justify-between gap-4">
@@ -145,28 +168,32 @@ export function HomepageSearch({
           <button
             className="inline-flex shrink-0 items-center gap-2 rounded bg-[#1d1f71] px-4 py-2.5 font-mono text-sm uppercase text-white hover:bg-black disabled:opacity-50"
             disabled={loading}
-            onClick={() => setShuffle((value) => value + 1)}
+            onClick={() => {
+              // Busy from the click itself, so a second click or a reader never sees the old cards as settled.
+              setLoading(true);
+              setShuffle((value) => value + 1);
+            }}
             type="button"
           >
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c1.5 0 2.7-1.2 4-3M14 9c1.3-1.8 2.5-3 4-3h3m-4-4 4 4-4 4" />
+            {/* Icon from Boxicons by Boxicons - https://github.com/box-icons/boxicons-core/blob/main/LICENSE */}
+            <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+              <path
+                fill="currentColor"
+                d="M18 6h-2.59c-.53 0-1.04.21-1.41.59L4.59 16H2v2h2.59c.53 0 1.04-.21 1.41-.59L15.41 8H18v3l4-4l-4-4z"
+              />
+              <path
+                fill="currentColor"
+                d="M18 16h-1.59l-2.71-2.71l-1.41 1.41L15 17.41c.37.37.89.59 1.41.59H18v3l4-4l-4-4zM7.29 9.71L8.7 8.3L6.99 6.59C6.62 6.22 6.1 6 5.58 6H1.99v2h3.59z"
+              />
             </svg>
             {t("Shuffle")}
           </button>
         ) : null}
       </div>
       {failed && <p role="alert">{t("Search unavailable")}</p>}
-      <div className={`grid ${gridSizeClassNames[size]} motion-safe:transition-opacity ${loading ? "opacity-50" : ""}`}>
+      <div
+        className={`grid ${gridSizeClassNames[size]} ${animateShuffle ? "motion-safe:transition-opacity" : ""} ${loading ? "opacity-50" : ""}`}
+      >
         {loading &&
           !hits.length &&
           Array.from({ length: count }, (_, i) => (
@@ -176,14 +203,29 @@ export function HomepageSearch({
               className="cut-corners aspect-square bg-gray-100 motion-safe:animate-pulse"
             />
           ))}
-        {hits.map((hit) => (
-          <SearchHitHomepage
-            backgroundColor={colorForHit(hit, colorOptions)}
-            hit={hit}
-            key={hit.id || hit.slug}
-            size={size}
-          />
-        ))}
+        {hits.map((hit, index) => {
+          const previous = leaving[index];
+          // The outgoing card keeps its key, so it stays the same element (image and all) while it fades away.
+          const cards = previous && cardKey(previous) !== cardKey(hit) ? [hit, previous] : [hit];
+          return (
+            <div
+              className="relative"
+              key={index}
+              style={{ "--homepage-swap-delay": `${index * swapStaggerMs}ms` } as CSSProperties}
+            >
+              {cards.map((card) => (
+                <SearchHitHomepage
+                  backgroundColor={colorForHit(card, colorOptions)}
+                  hit={card}
+                  intro={!shuffle}
+                  key={cardKey(card)}
+                  leaving={card !== hit}
+                  size={size}
+                />
+              ))}
+            </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -311,33 +353,62 @@ function seededRandom(seed: number) {
   };
 }
 
+function cardKey(hit: HomepageHit) {
+  return hit.id || hit.slug;
+}
+
+/** Load and decode the images, giving up when the wait runs out or the request is cancelled. */
+function preloadImages(sources: Array<string | undefined>, signal: AbortSignal, timeout: number) {
+  const images = sources.flatMap((src) => {
+    if (!src) return [];
+    const image = new Image();
+    image.decoding = "async";
+    image.src = src;
+    return [image];
+  });
+  return new Promise<HTMLImageElement[]>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", done);
+      // Resolve with the images so they stay referenced, and cached, until the cards render them.
+      resolve(images);
+    };
+    const timer = setTimeout(done, timeout);
+    signal.addEventListener("abort", done);
+    Promise.allSettled(images.map((image) => image.decode())).then(done);
+  });
+}
+
 function SearchHitHomepage({
   backgroundColor,
   hit,
+  intro,
+  leaving,
   size,
 }: {
   backgroundColor: ColorClassName;
   hit: HomepageHit;
+  intro: boolean;
+  leaving: boolean;
   size: HomepageSearchSize;
 }) {
   const locale = useLocale();
   const t = useTranslations();
   const pageType = usePageTypeLabel();
   const [imageFailed, setImageFailed] = useState(false);
-  const image = imageFailed
-    ? undefined
-    : hit.thumbnail?.replace(
-        /^(https:\/\/(?:apex\.)?dlc\.services\/thumbs\/.+\/full\/)[^/]+(\/0\/default\.jpg)$/,
-        "$1!1024,1024$2",
-      );
+  const image = imageFailed ? undefined : hit.thumbnail;
   return (
-    <Box
+    <BoxView
       link={`/${hit.slug}`}
       small={size === "small"}
       backgroundColor={backgroundColor}
       onImageError={() => setImageFailed(true)}
-      className={`motion-safe:animate-[search-fade_320ms_ease-out] ${image ? "[&>a]:bg-black/35 [&>a]:text-shadow-md" : ""}`}
+      className={`${intro ? "motion-safe:animate-[search-fade_320ms_ease-out]" : ""} ${leaving ? "homepage-card-leaving pointer-events-none absolute inset-0 z-10" : ""} ${image ? "[&>:last-child]:bg-black/35 [&>:last-child]:text-shadow-md" : ""}`}
       backgroundImage={image}
+      fallbackType={hit.type}
+      decorative={leaving}
+      fadeInImage
+      fullHeight={leaving}
       dark={!image}
       title={getValue(hit.full_label, { language: locale }) || hit.label || t("Untitled")}
       type={pageType(hit.type)}
@@ -394,6 +465,7 @@ export const HomepageSearchBlock = block(
       publicationColor: colorSchema.optional(),
       randomizeCategorySlots: z.boolean().optional(),
       showShuffle: z.boolean().optional(),
+      animateShuffle: z.boolean().optional(),
       size: z.enum(["small", "medium", "large"]).optional(),
     }),
   },
