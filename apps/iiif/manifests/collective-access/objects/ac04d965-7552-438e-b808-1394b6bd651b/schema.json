@@ -32,7 +32,7 @@
         "roleName": "ontwerper",
         "creator": {
             "@type": "Person",
-            "name": "Oswald (Nederlands Wenkebach"
+            "name": "Oswald Wenkebach"
         }
     },
     "height": {
@@ -48,9 +48,11 @@
     "depth": {
         "@type": "QuantitativeValue"
     },
-    "citation": [
-        "H. Baudet, \"De lange weg naar de Technische Universiteit Delft\", Den Haag, 1992, p. 421."
-    ],
+    "citation": {
+        "@type": "CreativeWork",
+        "name": "De lange weg naar de Technische Universiteit Delft, H. Baudet, 1992",
+        "sameAs": "https://tudelft.on.worldcat.org/oclc/843427881"
+    },
     "isRelatedTo": {
         "@type": "CreativeWork",
         "name": "Stempel van het grootzegel van de TH Delft",
@@ -70,5 +72,11 @@
         "width": 1600,
         "height": 1200,
         "position": 5634
-    }
+    },
+    "isPartOf": [
+        {
+            "@id": "https://tu-delft-heritage.github.io/collective-access-data/iiif/collections/7b35ae59-1507-447a-a9ac-4641a7bf24b1.json",
+            "@type": "Collection"
+        }
+    ]
 }
