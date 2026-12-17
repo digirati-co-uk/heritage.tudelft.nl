@@ -1,12 +1,13 @@
 "use client";
 
+import type { SearchFields } from "@/search";
 import { getValue } from "@iiif/helpers";
 import { useLocale, useTranslations } from "next-intl";
 import { useConnector, useCurrentRefinements, useInstantSearch } from "react-instantsearch";
-import type { SearchFields } from "@/search";
-import type { useCollectionTree } from "./CollectionFacet";
+import { useCollectionSelection, type useCollectionTree } from "./CollectionFacet";
 import { SearchIcon } from "./SearchControls";
 import { usePageTypeLabel } from "./SearchFilters";
+import { selectionChips } from "./collectionSelection";
 import { connectScope, scopeFromFilter } from "./searchState";
 
 export function SearchSelection({
@@ -19,8 +20,9 @@ export function SearchSelection({
   const t = useTranslations();
   const locale = useLocale();
   const pageTypeLabel = usePageTypeLabel();
-  const { items, refine } = useCurrentRefinements({ excludedAttributes: ["query", "year"] });
+  const { items, refine } = useCurrentRefinements({ excludedAttributes: ["query", "year", fields.collections] });
   const { indexUiState, setIndexUiState } = useInstantSearch();
+  const collections = useCollectionSelection(fields.collections, tree.graph);
   useConnector(connectScope);
 
   const scope = scopeFromFilter(indexUiState.configure?.filters);
@@ -29,19 +31,27 @@ export function SearchSelection({
     const node = tree.bySlug.get(slug);
     return getValue(node?.label, { language: locale, fallbackLanguages: ["nl", "en"] }) || slug;
   };
-  const chips = items.flatMap((item) =>
+  const refinementChips = items.flatMap((item) =>
     item.refinements.map((refinement) => ({
       key: `${item.attribute}:${refinement.value}`,
-      title:
-        item.attribute === fields.collections
-          ? collectionLabel(refinement.label)
-          : item.attribute === fields.pageType
-            ? pageTypeLabel(refinement.label)
-            : refinement.label,
-      color: item.attribute === fields.collections ? tree.bySlug.get(refinement.label)?.color : undefined,
+      title: item.attribute === fields.pageType ? pageTypeLabel(refinement.label) : refinement.label,
+      color: undefined as string | undefined,
       remove: () => refine(refinement),
     })),
   );
+  // One chip per top-most selected collection, so a partly selected parent shows its remaining children.
+  const collectionChips = selectionChips(tree.graph, collections.selected).map((slug) => ({
+    key: `${fields.collections}:${slug}`,
+    title: collectionLabel(slug),
+    color: tree.bySlug.get(slug)?.color,
+    remove: () => collections.remove(slug),
+  }));
+  const isPageType = ({ key }: { key: string }) => key.startsWith(`${fields.pageType}:`);
+  const chips = [
+    ...refinementChips.filter(isPageType),
+    ...collectionChips,
+    ...refinementChips.filter((chip) => !isPageType(chip)),
+  ];
   if (scope) {
     chips.unshift({
       key: "scope",

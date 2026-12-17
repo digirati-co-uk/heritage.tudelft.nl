@@ -3,9 +3,16 @@
 import { getValue } from "@iiif/helpers";
 import type { Collection } from "@iiif/presentation-3";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
-import { useRefinementList } from "react-instantsearch";
+import { useCallback, useMemo, useState } from "react";
+import { useInstantSearch, useRefinementList } from "react-instantsearch";
 import { SearchIcon } from "./SearchControls";
+import {
+  type CollectionGraph,
+  collectionGraph,
+  deselectCollection,
+  selectionState,
+  toggleCollection,
+} from "./collectionSelection";
 
 export type CollectionNode = {
   slug: string;
@@ -43,7 +50,7 @@ export function useCollectionTree(featured: Collection | null, collection?: Coll
 
     const roots = (featured?.items ?? []).flatMap((item) => visit(item));
     if (collection && !bySlug.has(slug ?? collection["hss:slug"])) roots.push(...visit(collection));
-    return { roots, bySlug };
+    return { roots, bySlug, graph: collectionGraph(roots) };
   }, [featured, collection, slug]);
 }
 
@@ -51,19 +58,51 @@ type FacetItem = ReturnType<typeof useRefinementList>["items"][number];
 
 type FilterNode = Omit<CollectionNode, "children"> & { children: FilterNode[]; title: string };
 
+/** Reads and changes the complete hierarchical collection selection held in the search state. */
+export function useCollectionSelection(attribute: string, graph: CollectionGraph) {
+  const { indexUiState, setIndexUiState } = useInstantSearch();
+  const values = indexUiState.refinementList?.[attribute];
+  const key = values?.join("\n") ?? "";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the joined values identify the selection.
+  const selected = useMemo<ReadonlySet<string>>(() => new Set(values), [key]);
+  const update = useCallback(
+    (change: (current: string[]) => string[]) =>
+      setIndexUiState((state) => ({
+        ...state,
+        refinementList: { ...state.refinementList, [attribute]: change(state.refinementList?.[attribute] ?? []) },
+        page: undefined,
+      })),
+    [attribute, setIndexUiState],
+  );
+  return {
+    selected,
+    toggle: useCallback((slug: string) => update((current) => toggleCollection(graph, current, slug)), [graph, update]),
+    remove: useCallback(
+      (slug: string) => update((current) => deselectCollection(graph, current, slug)),
+      [graph, update],
+    ),
+  };
+}
+
 function Branch({
   node,
   term,
   items,
-  refine,
+  graph,
+  selected,
+  toggle,
 }: {
   node: FilterNode;
   term: string;
   items: Map<string, FacetItem>;
-  refine: (value: string) => void;
+  graph: CollectionGraph;
+  selected: ReadonlySet<string>;
+  toggle: (value: string) => void;
 }) {
   const t = useTranslations();
-  const [open, setOpen] = useState(false);
+  const state = selectionState(graph, selected, node.slug);
+  // Partly selected branches start open so the remaining selections are visible.
+  const [open, setOpen] = useState(state === "some");
   const expanded = open || Boolean(term);
   const item = items.get(node.slug);
 
@@ -91,15 +130,28 @@ function Branch({
           <input
             type="checkbox"
             className="size-4 shrink-0 accent-[#1d1f71]"
-            checked={item?.isRefined ?? false}
-            onChange={() => refine(node.slug)}
+            value={node.slug}
+            data-selection={state}
+            ref={(input) => {
+              if (input) input.indeterminate = state === "some";
+            }}
+            checked={state === "all"}
+            onChange={() => toggle(node.slug)}
           />
         </label>
       </div>
       {expanded && node.children.length > 0 && (
         <ul className="border-s border-black/20 ps-3 ms-3">
           {node.children.map((child) => (
-            <Branch key={child.slug} node={child} term={term} items={items} refine={refine} />
+            <Branch
+              key={child.slug}
+              node={child}
+              term={term}
+              items={items}
+              graph={graph}
+              selected={selected}
+              toggle={toggle}
+            />
           ))}
         </ul>
       )}
@@ -118,7 +170,8 @@ export function CollectionFacet({
   const locale = useLocale();
   const [value, setValue] = useState("");
   const term = value.trim().toLocaleLowerCase(locale);
-  const { items, refine } = useRefinementList({
+  const { selected, toggle } = useCollectionSelection(attribute, tree.graph);
+  const { items } = useRefinementList({
     attribute,
     operator: "or",
     limit: Math.max(100, tree.bySlug.size),
@@ -160,7 +213,15 @@ export function CollectionFacet({
         {visible.length > 0 ? (
           <ul className="space-y-px text-sm font-medium">
             {visible.map((node) => (
-              <Branch key={node.slug} node={node} term={term} items={byValue} refine={refine} />
+              <Branch
+                key={node.slug}
+                node={node}
+                term={term}
+                items={byValue}
+                graph={tree.graph}
+                selected={selected}
+                toggle={toggle}
+              />
             ))}
           </ul>
         ) : (

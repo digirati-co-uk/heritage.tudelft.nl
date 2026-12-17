@@ -13,12 +13,12 @@ test("collection facet searches groups, filters membership and links coloured ba
     await page.getByRole("checkbox", { name: /^Trésor \([1-9]/ }).waitFor();
     const facet = page.locator("details").filter({ has: search });
     await search.fill("geodesie");
-    // Geodesie belongs to both Museum and Central Heritage.
-    assert.equal(await facet.getByRole("checkbox", { name: /Collectie Geodesie/ }).count(), 2);
+    // The export places Geodesie only under Central Heritage.
+    assert.equal(await facet.getByRole("checkbox", { name: /Collectie Geodesie/ }).count(), 1);
     assert.equal(await facet.getByRole("checkbox", { name: /Trésor/ }).count(), 0);
     await search.fill("");
-    await facet.getByRole("button", { name: /Museum Collection/ }).click();
-    assert.ok(await facet.getByRole("checkbox", { name: /Collectie Geodesie/ }).isVisible());
+    await facet.getByRole("button", { name: /Central Heritage Collection/ }).click();
+    await facet.getByRole("checkbox", { name: /Collectie Geodesie/ }).waitFor();
 
     const selected = "collections/tresor";
     const responsePromise = page.waitForResponse(
@@ -55,7 +55,12 @@ test("page type and period are applied together and survive reloading a shared U
     page.setDefaultTimeout(15000);
     await page.goto(`${process.env.SITE_URL || "http://localhost:3000"}/en/search`);
     const object = page.getByRole("checkbox", { name: /^Object \(/ });
+    const filtered = page.waitForResponse(
+      (r) => r.url().includes("multi_search") && r.request().postData()?.includes("pageType:"),
+    );
     await object.check();
+    await filtered;
+    await page.waitForURL(/pageType/);
     await page
       .locator("summary")
       .filter({ hasText: /^Period$/i })
@@ -82,6 +87,24 @@ test("page type and period are applied together and survive reloading a shared U
       .filter({ hasText: /^Period$/i })
       .click();
     assert.equal(Number(await slider.inputValue()), from);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("copying immediately after a refinement shares the latest collection selection", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ permissions: ["clipboard-read", "clipboard-write"] });
+    await page.goto(`${process.env.SITE_URL || "http://localhost:3000"}/en/search`);
+    const faculty = page.getByRole("checkbox", { name: /^Faculty Collections/ });
+    await faculty.check();
+    await page.getByRole("button", { name: "Copy search link" }).click();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(decodeURIComponent(link), /collections\/facultaire-collecties/);
+    await page.goto(link);
+    await faculty.waitFor();
+    assert.ok(await faculty.isChecked());
   } finally {
     await browser.close();
   }

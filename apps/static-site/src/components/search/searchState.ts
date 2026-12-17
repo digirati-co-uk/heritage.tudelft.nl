@@ -1,6 +1,7 @@
-import { TYPESENSE_COLLECTION_NAME, type SearchFields } from "@/search";
+import { type SearchFields, TYPESENSE_COLLECTION_NAME } from "@/search";
 import type { useConnector, useInstantSearch } from "react-instantsearch";
 import type { CollectionNode } from "./CollectionFacet";
+import { type CollectionGraph, normalizeSelection } from "./collectionSelection";
 
 type IndexState = ReturnType<typeof useInstantSearch>["indexUiState"];
 type UiState = ReturnType<typeof useInstantSearch>["uiState"];
@@ -80,6 +81,7 @@ export function searchRouting(
   fields: SearchFields,
   topicFields: string[],
   collections?: ReadonlyMap<string, CollectionNode>,
+  graph?: CollectionGraph,
 ) {
   const index = TYPESENSE_COLLECTION_NAME;
 
@@ -103,6 +105,11 @@ export function searchRouting(
           const values = refinements[canonical] ?? refinements[legacy];
           if (Array.isArray(values)) refinementList[actual] = values.filter((value) => typeof value === "string");
         }
+        // Shared links may name only a parent collection; results, chips and filters use the complete set.
+        const selectedCollections = refinementList[fields.collections];
+        if (graph && selectedCollections?.length)
+          refinementList[fields.collections] = normalizeSelection(graph, selectedCollections);
+
         if (!refinementList[fields.pageType] && typeof route.menu?.type === "string") {
           refinementList[fields.pageType] = [route.menu.type];
         }
@@ -148,6 +155,8 @@ export function fullSearchHref(state: IndexState, fields: SearchFields, query: s
     values.forEach((value, position) => params.set(`${index}[refinementList][${field}][${position}]`, value));
   }
   if (selection.range?.year) params.set(`${index}[range][year]`, selection.range.year);
+
+  if (selection.page && Number(selection.page) > 1) params.set(`${index}[page]`, String(selection.page));
 
   const queryString = params.toString();
   return queryString ? `/search?${queryString}` : "/search";
