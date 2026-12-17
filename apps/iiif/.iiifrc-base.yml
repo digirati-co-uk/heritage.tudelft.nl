@@ -84,6 +84,7 @@ stores:
     pattern: "**/*.{json,yaml,yml}"
     run:
       - extract-topics
+      - delft-extract-schema-contributors
       - delft-related
     config:
       extract-topics:
@@ -92,8 +93,6 @@ stores:
         topicTypes:
           material: ["Materiaal", "Material"]
           date: ["Date", "Datering"]
-          contributor: ["Maker"]
-          format: ["Objectnaam"]
 
   dlcs:
     type: iiif-json
@@ -107,8 +106,8 @@ stores:
       extract-topics:
         topicTypes:
           date: ["Year"]
-          format: ["Format"]
-          contributor: ["Contributor", "Contributors"]
+          exampleOfWork: ["Object name", "Format"]
+          contributor: ["Author"]
 
   manifest-editor:
     type: iiif-json
