@@ -37,6 +37,13 @@ const source = new URL("../manifests/collective-access/collections/", import.met
 const site = await read("collections/site/collection.json");
 const snippets = new Map(site.items.map((item) => [item["hss:slug"], item]));
 const indexed = new Map(records.map((record) => [record.slug, record]));
+// Recursive thumbnails are selected after extraction. Search must publish the
+// same cover as the finished collection, even for deeply nested collections.
+for (const [slug, record] of indexed) {
+  if (record.type !== "Collection") continue;
+  const collection = await read(`${slug}/collection.json`);
+  assert.equal(record.thumbnail, collection.thumbnail?.[0]?.id, slug);
+}
 const parentBySlug = new Map();
 const sourceSlugs = [];
 for (const file of await readdir(source)) {
