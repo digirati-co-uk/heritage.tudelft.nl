@@ -7,6 +7,7 @@ import type { useHits } from "react-instantsearch";
 import { AutoLanguage } from "../pages/AutoLanguage";
 import type { CollectionNode } from "./CollectionFacet";
 import { ResultText } from "./ResultText";
+import { ResultThumbnail } from "./ResultThumbnail";
 import { usePageTypeLabel } from "./SearchFilters";
 
 export type SearchRecord = {
@@ -73,7 +74,7 @@ export function SearchHit({
       className={`flex items-start gap-3 px-3 py-4 text-black hover:bg-black/5 focus-within:bg-white focus-within:shadow-[inset_4px_0_0_#1d1f71] ${compact ? "sm:gap-5" : "sm:gap-6 sm:px-5"}`}
     >
       <div className={`cut-corners aspect-square shrink-0 bg-gray-300 ${compact ? "w-16 sm:w-24" : "w-20 sm:w-32"}`}>
-        {hit.thumbnail && <img src={hit.thumbnail} className="size-full object-cover" loading="lazy" alt="" />}
+        <ResultThumbnail src={hit.thumbnail} type={hit.type} />
       </div>
       <div className="min-w-0 flex-1">
         <p className="font-mono text-xs uppercase">{pageTypeLabel(hit.pageType || hit.type)}</p>
