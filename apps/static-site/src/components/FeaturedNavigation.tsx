@@ -15,6 +15,7 @@ export function FeaturedNavigation({ links }: { links: FeaturedLink[] }) {
   const root = useRef<HTMLLIElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Navigation closes the submenu even when the header stays mounted.
   useEffect(() => {
     setOpen(false);
     return () => clearTimeout(hoverTimer.current);
@@ -32,7 +33,7 @@ export function FeaturedNavigation({ links }: { links: FeaturedLink[] }) {
   return (
     <li
       ref={root}
-      className="relative"
+      className="relative max-lg:basis-full max-lg:border-b max-lg:border-white/15"
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse" && window.matchMedia("(min-width: 1024px)").matches) {
           hoverTimer.current = setTimeout(() => setOpen(true), 160);
@@ -53,11 +54,11 @@ export function FeaturedNavigation({ links }: { links: FeaturedLink[] }) {
         }
       }}
     >
-      <div className="flex items-center justify-center">
+      <div className="flex items-center justify-center max-lg:justify-between">
         <Link
           href="/collections"
           aria-current={path === "/collections" ? "page" : path.startsWith("/collections/") ? "location" : undefined}
-          className="uppercase underline-offset-4 hover:underline aria-[current]:underline"
+          className="uppercase underline-offset-4 hover:underline aria-[current]:underline max-lg:flex max-lg:min-h-14 max-lg:flex-1 max-lg:items-center"
           onClick={() => setOpen(false)}
         >
           {t("Collections")}
@@ -69,13 +70,19 @@ export function FeaturedNavigation({ links }: { links: FeaturedLink[] }) {
             aria-controls={id}
             aria-expanded={open}
             aria-label={t("Featured collections")}
-            className="flex size-11 items-center justify-center lg:w-7"
+            className="flex size-11 items-center justify-center max-lg:-me-2.5 max-lg:border max-lg:border-white/25 max-lg:hover:bg-white/10 lg:w-7"
             onClick={() => {
               clearTimeout(hoverTimer.current);
               setOpen(!open);
             }}
           >
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" className={open ? "rotate-180" : ""}>
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              className={`transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+            >
               <path d="m2 5 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" />
             </svg>
           </button>
@@ -84,13 +91,14 @@ export function FeaturedNavigation({ links }: { links: FeaturedLink[] }) {
       <ul
         id={id}
         hidden={!open}
-        className="z-40 bg-[#1D1F71] px-5 py-3 text-center text-base lg:absolute lg:-left-5 lg:w-80 lg:text-left lg:shadow-lg"
+        // In the mobile menu the featured collections hang from a rule under Collections, one level in.
+        className="z-40 bg-[#1D1F71] text-base max-lg:mb-4 max-lg:ms-4 max-lg:border-s max-lg:border-white/30 max-lg:motion-safe:animate-[menu-subtree_200ms_ease-out] lg:absolute lg:-left-5 lg:w-80 lg:px-5 lg:py-3 lg:shadow-lg"
       >
         {links.map(({ href, title, descendants }) => (
           <li key={href}>
             <Link
               href={href}
-              className="block py-3 underline-offset-4 hover:underline aria-[current]:underline"
+              className="block py-3 underline-offset-4 hover:underline aria-[current]:underline max-lg:-ms-px max-lg:border-s-2 max-lg:border-transparent max-lg:py-2.5 max-lg:ps-4 max-lg:hover:border-white/60 max-lg:aria-[current]:border-white max-lg:aria-[current]:font-bold"
               aria-current={path === href ? "page" : descendants.includes(path) ? "location" : undefined}
               onClick={() => setOpen(false)}
             >
