@@ -1,5 +1,6 @@
 "use client";
 
+import { createPaintingAnnotationsHelper } from "@iiif/helpers";
 import {
   CanvasContext,
   SimpleViewerProvider,
@@ -15,6 +16,7 @@ import { useMediaQuery } from "usehooks-ts";
 export type CollectionSplashImageProps = {
   manifest: string;
   canvas?: string | number;
+  painting?: string;
   className?: string;
   crop?: { x: number; y: number; w: number; h: number };
   cropMobile?: { x: number; y: number; w: number; h: number };
@@ -24,6 +26,7 @@ export type CollectionSplashImageProps = {
 export function CollectionSplashImage({
   manifest: manifestId,
   canvas = 0,
+  painting,
   className,
   crop: cropDesktop,
   cropMobile,
@@ -38,10 +41,16 @@ export function CollectionSplashImage({
     return <div className={twMerge(className, "bg-black")}>{children}</div>;
   }
 
-  const canvasId =
-    typeof canvas === "number"
+  // CollectiveAccess renumbers canvases when scans are reordered. Crops belong to a specific scan.
+  const { getAllPaintingAnnotations } = createPaintingAnnotationsHelper(vault);
+  const canvasId = painting
+    ? manifest.items?.find(({ id }) => getAllPaintingAnnotations(id).some((annotation) => annotation.id === painting))
+        ?.id
+    : typeof canvas === "number"
       ? manifest.items?.[canvas]?.id
       : (manifest.items?.find((item: { id: string }) => item.id === canvas)?.id ?? manifest.items?.[0]?.id);
+
+  if (painting && !canvasId) return <div className={className}>{children}</div>;
 
   return (
     <SimpleViewerProvider vault={vault} manifest={manifestId}>

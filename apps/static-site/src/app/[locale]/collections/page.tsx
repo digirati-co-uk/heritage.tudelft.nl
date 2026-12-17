@@ -2,6 +2,7 @@ import { Page } from "@/components/Page";
 import { ServerCollectionSplashImage } from "@/components/iiif/CollectionSplashImage.server";
 import { FeaturedCollectionCardList } from "@/components/iiif/FeaturedCollectionCardList";
 import { ReadMore } from "@/components/iiif/ReadMore";
+import { collectionOverviewText } from "@/components/iiif/card-preview";
 import { AutoLanguage } from "@/components/pages/AutoLanguage";
 import { PortableSearch } from "@/components/search/PortableSearch";
 import { getBasicMetadata, getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
@@ -49,8 +50,10 @@ export default async function Collections(props: {
         <PortableSearch featured={featured} />
       </div>
       <Page>
-        {collectionData.items.map((featuredCollection) =>
-          featuredCollection.type !== "Collection" ? null : (
+        {collectionData.items.map((featuredCollection) => {
+          if (featuredCollection.type !== "Collection") return null;
+          const overview = collectionOverviewText(featuredCollection);
+          return (
             <section
               key={featuredCollection.id}
               className="my-16 scroll-mt-6"
@@ -61,7 +64,7 @@ export default async function Collections(props: {
                   <AutoLanguage>{featuredCollection.label}</AutoLanguage>
                 </Link>
               </h2>
-              {featuredCollection.summary && (
+              {overview && (
                 <ReadMore
                   first
                   lines
@@ -70,7 +73,7 @@ export default async function Collections(props: {
                   label={t("Read more")}
                   closeLabel={t("Show less")}
                 >
-                  {featuredCollection.summary}
+                  {overview}
                 </ReadMore>
               )}
               <FeaturedCollectionCardList
@@ -88,8 +91,8 @@ export default async function Collections(props: {
                 }
               />
             </section>
-          ),
-        )}
+          );
+        })}
       </Page>
     </div>
   );

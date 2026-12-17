@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { chromium } from "playwright";
+import covers from "../src/collection-covers.json" with { type: "json" };
 
 const origin = process.env.SITE_URL || "http://localhost:3000";
 
@@ -136,6 +137,78 @@ test("MGM cabinet pagination stays on one line and reaches the last page", async
       await section.locator(`[aria-current="true"][aria-label="Collection page ${i} of 9"]`).waitFor({ timeout: 3500 });
     }
     assert.ok(await next.isDisabled());
+  } finally {
+    await browser.close();
+  }
+});
+
+test("the collections cover uses the selected scan at both crop sizes", async () => {
+  const browser = await chromium.launch();
+  try {
+    const { featured } = covers;
+    const page = await browser.newPage();
+    await page.goto(`${origin}/en/collections`);
+    for (const [width, crop] of [
+      [1440, featured.crop],
+      [390, featured.cropMobile],
+    ]) {
+      await page.setViewportSize({ width, height: 850 });
+      const region = [crop.x, crop.y, crop.w, crop.h].join(",");
+      const hero = page.locator(`[style*="background-image"][style*="${featured.painting}/${region}/"]`).filter({
+        has: page.locator("h1"),
+      });
+      await hero.waitFor();
+      const dimensions = await hero.evaluate(async (element) => {
+        const image = new Image();
+        image.src = getComputedStyle(element).backgroundImage.slice(5, -2);
+        await image.decode();
+        return [image.naturalWidth, image.naturalHeight];
+      });
+      assert.deepEqual(dimensions, [crop.w, crop.h]);
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("collection descriptions replace the introduction and stay out of the sidebar", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${origin}/nl/collections`);
+    const intro = "De Technische Universiteit Delft heeft in de loop van haar";
+    assert.match(await page.locator("#facultaire-collecties").innerText(), new RegExp(intro));
+    assert.match(await page.locator("#tresor").innerText(), /The Trésor includes historic books/);
+    await page.goto(`${origin}/nl/collections/facultaire-collecties`, { waitUntil: "networkidle" });
+    const main = page.locator("main");
+    const text = await main.innerText();
+    assert.ok(text.includes(intro));
+    assert.ok(!text.includes("De historische collecties van TU Delft tonen"));
+    assert.doesNotMatch(text, /^(Description|Beschrijving)$/im);
+    await main.getByRole("button", { name: "Lees meer", exact: true }).first().click();
+    assert.ok((await main.innerText()).includes("De collecties omvatten een grote verscheidenheid"));
+    assert.equal(await main.getByText(new RegExp(intro)).count(), 1);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("object breadcrumbs show only an unambiguous collection path", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const trail = page.getByRole("navigation", { name: "Collection path" });
+    await page.goto(`${origin}/en/objects/mgm-A16`, { waitUntil: "domcontentloaded" });
+    await trail.waitFor();
+    assert.deepEqual(await trail.locator("a").evaluateAll((links) => links.map((link) => link.pathname)), [
+      "/en/collections",
+      "/en/collections/mgm",
+      "/en/collections/mgm-archive-excursion-guides",
+    ]);
+    assert.ok(await trail.locator('[aria-current="page"]').innerText());
+    await page.goto(`${origin}/en/objects/mgm-3035-856050`, { waitUntil: "domcontentloaded" });
+    await page.locator('main a[href="/en/collections/mgm-minerals-cabinet-1"]').first().waitFor();
+    assert.equal(await trail.count(), 0);
   } finally {
     await browser.close();
   }

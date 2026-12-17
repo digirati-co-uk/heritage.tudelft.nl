@@ -7,6 +7,20 @@ export function isShortDescription(item: MetadataItem) {
   return item.label?.en?.includes("Short description") || item.label?.nl?.includes("Korte beschrijving");
 }
 
+export function isDescription(item: MetadataItem) {
+  return Object.values(item.label ?? {}).some((labels) =>
+    labels?.some((label) => /^(description|beschrijving)$/i.test(label.trim())),
+  );
+}
+
+export function collectionOverviewText(collection: Pick<Collection, "metadata" | "summary">) {
+  const description = collection.metadata?.find(
+    (item) =>
+      isDescription(item) && Object.values(item.value ?? {}).some((lines) => lines?.some((line) => line.trim())),
+  );
+  return description?.value ?? collection.summary ?? collection.metadata?.find(isShortDescription)?.value;
+}
+
 export function stripCardMarkup(text: string) {
   return text
     .replace(/<[^>]*>/g, " ")

@@ -3,7 +3,7 @@ import { Page } from "@/components/Page";
 import { ManifestPage } from "@/components/pages/ManifestPage";
 import { getArticlesForObject } from "@/helpers/get-articles-for-object";
 import { baseURL, getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
-import { getImageServiceLinks, getRelatedObjects, loadManifest, loadManifestMeta } from "@/iiif";
+import { getImageServiceLinks, getRelatedObjects, loadCollection, loadManifest, loadManifestMeta } from "@/iiif";
 import { getValue } from "@iiif/helpers";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -139,8 +139,15 @@ export default async function ManifestP({
     return (item.meta.partOfCollections || []).find((t: any) => t.slug === "collections/illustrations");
   });
 
+  // The header already loads the site index, including each collection's ancestors.
+  const memberships = meta.partOfCollections;
+  const slug = memberships?.length === 1 ? memberships[0].slug : undefined;
+  const site = slug ? (await loadCollection("collections/site")).collection : null;
+  const parent = site?.items.find((item) => item["hss:slug"] === slug);
+  const breadcrumbs = parent?.type === "Collection" && parent.partOf?.length ? [...parent.partOf, parent] : undefined;
+
   return (
-    <Page>
+    <Page breadcrumbs={breadcrumbs} current={manifest.label}>
       <ManifestLoader manifest={{ ...manifest }}>
         <ManifestPage
           content={{

@@ -16,20 +16,23 @@ import { ReadMore } from "../iiif/ReadMore";
 import { RelatedEditorialCard } from "../iiif/RelatedEditorialCard";
 import { RelatedLinks } from "../iiif/RelatedLinks";
 import { SharingAndViewingLinks } from "../iiif/SharingAndViewingLinks";
-import { getCardThumbnail, getCollectionCardHref, isShortDescription } from "../iiif/card-preview";
+import {
+  collectionOverviewText,
+  getCardThumbnail,
+  getCollectionCardHref,
+  isDescription,
+  isShortDescription,
+} from "../iiif/card-preview";
 import { AutoLanguage } from "./AutoLanguage";
 
 export async function CollectionPage2(props: { collection: Collection; slug: string; hasCover: boolean }) {
   const t = await getTranslations();
   const locale = await getLocale();
   const { collection } = props;
-  const summary = collection.summary ?? collection.metadata?.find(isShortDescription)?.value;
+  const overview = collectionOverviewText(collection);
   const items = collection.items ?? [];
   const empty = items.length === 0;
   const thumbnail = empty && !props.hasCover ? getCardThumbnail(collection) : undefined;
-  const description = empty
-    ? collection.metadata?.find(({ label }) => label.en?.includes("Description") || label.nl?.includes("Beschrijving"))
-    : undefined;
   const manifests = items.filter((item) => item.type === "Manifest");
   const Heading = props.hasCover ? "h2" : "h1";
   const cards = items.filter((item) => item.type === "Collection");
@@ -45,6 +48,7 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
       const full = !item.items && slug && parents.has(slug) ? (await loadCollection(slug)).collection : null;
       return {
         item: full ?? item,
+        overview: collectionOverviewText(full ?? item),
         anchor: slug?.replace(/^collections\//, "") || item.id,
         children: (full?.items ?? item.items ?? []).filter((child) => child.type === "Collection"),
       };
@@ -80,7 +84,7 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
             <AutoLanguage>{collection.label}</AutoLanguage>
           </Heading>
           {thumbnail && <img src={thumbnail} alt="" className="cut-corners mb-6 max-h-[50svh] max-w-full" />}
-          {summary ? (
+          {overview ? (
             <ReadMore
               className="with-link space-y-4 break-words text-xl"
               html
@@ -90,16 +94,9 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
               label={t("Read more")}
               closeLabel={t("Show less")}
             >
-              {summary}
+              {overview}
             </ReadMore>
           ) : null}
-          {description && (
-            <div className="with-link mt-6 space-y-4 break-words text-xl">
-              <AutoLanguage lines html>
-                {description.value}
-              </AutoLanguage>
-            </div>
-          )}
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           {showContents ? (
@@ -110,7 +107,7 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
           ) : null}
           <RelatedLinks heading={t("Related")} links={relatedContent.flatMap(({ entries }) => entries)} />
           <CollectionMetadata
-            metadata={collection.metadata?.filter((entry) => entry !== description && !isShortDescription(entry))}
+            metadata={collection.metadata?.filter((entry) => !isDescription(entry) && !isShortDescription(entry))}
             className="cut-corners bg-[var(--card-color)] p-6 text-black"
           />
           <SharingAndViewingLinks
@@ -148,7 +145,7 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
             <FeaturedCollectionCardList collections={collections.map(({ item }) => item)} />
           ) : (
             <CardGrid className={showNestedSections ? "auto-rows-auto" : undefined}>
-              {collections.map(({ item, anchor, children }) =>
+              {collections.map(({ item, anchor, children, overview }) =>
                 showNestedSections && children.length > 0 ? (
                   <section key={item.id} id={anchor} className="col-span-full my-6 scroll-mt-24">
                     <h2 className="mb-4 break-words text-3xl">
@@ -156,7 +153,7 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
                         <AutoLanguage>{item.label}</AutoLanguage>
                       </Link>
                     </h2>
-                    {item.summary && (
+                    {overview && (
                       <ReadMore
                         first
                         lines
@@ -165,7 +162,7 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
                         label={t("Read more")}
                         closeLabel={t("Show less")}
                       >
-                        {item.summary}
+                        {overview}
                       </ReadMore>
                     )}
                     <FeaturedCollectionCardList

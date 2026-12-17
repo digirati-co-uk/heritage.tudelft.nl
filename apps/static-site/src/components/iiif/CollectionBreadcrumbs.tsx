@@ -19,14 +19,11 @@ export function CollectionBreadcrumbs({
       aria-label={t("Collection path")}
       className={twMerge("w-full max-w-screen-xl px-5 py-5 lg:px-10", className ?? "")}
     >
-      <ol className="flex gap-2 items-baseline flex-wrap">
+      <ol className="flex gap-2 items-baseline flex-wrap text-base">
         {filtered.map((part, n) => {
           const slug = part["hss:slug"] === "featured" ? "/collections" : `/${part["hss:slug"]}`;
           return (
-            <li
-              key={part.id}
-              className={twMerge("min-w-0 break-words", n === 0 ? "text-3xl" : "", "flex items-center gap-2")}
-            >
+            <li key={part.id} className="flex min-w-0 items-center gap-2 break-words">
               {n > 0 && <span aria-hidden="true">→</span>}
               <Link href={slug} className="min-w-0 break-words hover:underline">
                 <AutoLanguage>{part.label}</AutoLanguage>
