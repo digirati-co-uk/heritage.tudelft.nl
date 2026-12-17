@@ -38,7 +38,7 @@ test("floating search keeps keyboard focus inside until dismissed and restores t
     await focused(query(page));
     assert.equal(await query(page).inputValue(), "Bauernfeind");
     await button(page, "Filters").click();
-    await focused(button(dialog, "Close"));
+    await focused(button(dialog, "Close filters"));
     await button(dialog, "Close").click();
     await focused(button(page, "Filters"));
 

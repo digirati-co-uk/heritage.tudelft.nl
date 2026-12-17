@@ -19,6 +19,8 @@ export function SearchResults({
   const { items, results } = useHits<SearchRecord>();
   const { status } = useInstantSearch();
   const loading = !results || results.__isArtificial || status === "loading" || status === "stalled";
+  // Quick responses keep the previous summary rather than flashing "Searching"; the indicator follows after 200ms.
+  const searching = !results || results.__isArtificial || status === "stalled";
 
   const firstHit = useRef<HTMLAnchorElement>(null);
   const message = useRef<HTMLOutputElement>(null);
@@ -36,9 +38,10 @@ export function SearchResults({
 
   return (
     <>
+      {loading && status !== "error" && <div aria-hidden="true" className="search-progress" />}
       <output ref={message} tabIndex={-1} className="block px-3 py-2 focus:outline-2 focus:-outline-offset-2 sm:px-5">
         {status !== "error" &&
-          (loading
+          (searching
             ? t("Searching collections")
             : items.length
               ? t("Search result count", { count: results?.nbHits ?? 0 })
@@ -49,7 +52,12 @@ export function SearchResults({
           {t("Search unavailable")}
         </p>
       ) : (
-        <div aria-busy={loading}>
+        // Results being replaced dim only once a request is slow, and brighten as soon as it lands.
+        <div
+          aria-busy={loading}
+          data-search-hits=""
+          className="transition-opacity duration-200 ease-out aria-busy:opacity-70 aria-busy:delay-300 motion-reduce:transition-none"
+        >
           <ul className="divide-y divide-black/15">
             {items.map((hit, index) => (
               <li key={hit.objectID}>

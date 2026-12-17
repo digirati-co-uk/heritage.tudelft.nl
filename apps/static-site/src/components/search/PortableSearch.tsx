@@ -4,14 +4,25 @@ import { Link } from "@/i18n/navigation";
 import type { SearchFields } from "@/search";
 import type { Collection } from "@iiif/presentation-3";
 import { useTranslations } from "next-intl";
-import { type CSSProperties, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type CSSProperties,
+  type Ref,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { FocusScope, useModalOverlay } from "react-aria";
 import { useInstantSearch, useSearchBox } from "react-instantsearch";
 import { useCollectionTree } from "./CollectionFacet";
+import { FilterSheet } from "./FilterSheet";
 import { SearchIcon, SearchInput, searchButton } from "./SearchControls";
 import { SearchFilters } from "./SearchFilters";
 import { SearchResults } from "./SearchResults";
 import { SearchSelection } from "./SearchSelection";
+import { useSearchShortcut } from "./SearchShortcut";
 import { SearchWrapper } from "./SearchWrapper";
 import { fullSearchHref, scopeFilter } from "./searchState";
 
@@ -24,6 +35,8 @@ type PortableSearchProps = {
 
 type View = "results" | "filters";
 const mobileQuery = "(max-width: 767px)";
+// Space kept between the open panel and the site header (or the top of the window once it has scrolled away).
+const headerGap = 16;
 
 function subscribeToMobile(change: () => void) {
   const media = window.matchMedia(mobileQuery);
@@ -57,6 +70,7 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const filtersTrigger = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const filtersClose = useRef<HTMLButtonElement>(null);
   const lastTrigger = useRef<View>("results");
   const panelId = useId();
   const tree = useCollectionTree(featured, collection, slug);
@@ -66,6 +80,28 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
   const mobilePanel = isMobile && panelOpen;
   const compact = !expanded && !view && !query;
   const collapsedOnDesktop = pastAnchor && compact;
+
+  // The panel opens as a short loading strip and grows to full height once its first results arrive.
+  const [revealed, setRevealed] = useState(false);
+  if (revealed && !panelOpen) setRevealed(false);
+  const reveal = useCallback(() => setRevealed(true), []);
+
+  // Moving between the hero and the floating dock swaps the bar's container: resize it at once there, and only
+  // animate the width when the bar itself expands or compacts.
+  const [widthAnchor, setWidthAnchor] = useState(pastAnchor);
+  const [instantWidth, setInstantWidth] = useState(false);
+  if (widthAnchor !== pastAnchor) {
+    setWidthAnchor(pastAnchor);
+    setInstantWidth(true);
+  }
+  useEffect(() => {
+    if (!instantWidth) return;
+    // Two frames, so the new width is painted before the transition is restored.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setInstantWidth(false));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [instantWidth]);
 
   function close() {
     setSubmittedQuery(undefined);
@@ -118,10 +154,12 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
       frame = requestAnimationFrame(() => {
         const rect = bar.current?.getBoundingClientRect();
         if (!rect) return;
-        const above = rect.top;
-        const below = window.innerHeight - rect.bottom;
+        const header = document.querySelector("[data-site-header]")?.getBoundingClientRect().bottom ?? 0;
+        const above = rect.top - Math.max(0, header) - headerGap;
+        const below = window.innerHeight - rect.bottom - 12;
         const placeBelow = !pastAnchor && above < 280 && below > above;
-        const height = Math.max(0, Math.floor((placeBelow ? below : above) - 12));
+        // The height variable sizes the content inside the two 1px panel borders.
+        const height = Math.max(0, Math.floor(placeBelow ? below : above) - 2);
         setPosition((old) => (old.below === placeBelow && old.height === height ? old : { below: placeBelow, height }));
       });
     };
@@ -153,13 +191,41 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
     requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
   }
 
+  useSearchShortcut(() => {
+    setSubmittedQuery(undefined);
+    if ((!view && query.trim()) || (isMobile && view === "filters")) open("results");
+    expand();
+    requestAnimationFrame(() => input.current?.select());
+  });
+
   function toggleFilters() {
-    open(view === "filters" ? "results" : "filters");
-    if (!view) requestAnimationFrame(() => closeButton.current?.focus({ preventScroll: true }));
+    if (view === "filters") return closeFilters();
+    open("filters");
+    // The sheet is not rendered until search has loaded; the panel's close button is always there.
+    requestAnimationFrame(() =>
+      (filtersClose.current?.getClientRects().length ? filtersClose.current : closeButton.current)?.focus({
+        preventScroll: true,
+      }),
+    );
   }
+
+  function closeFilters() {
+    setView("results");
+    requestAnimationFrame(() => filtersTrigger.current?.focus({ preventScroll: true }));
+  }
+
+  const floating = pastAnchor && !mobilePanel;
 
   return (
     <div data-portable-search="" ref={anchor} className={docked ? undefined : "min-h-12 w-full"}>
+      {!isMobile && (
+        // Stays mounted so it can fade out with the panel as well as in.
+        <div
+          aria-hidden="true"
+          data-search-backdrop=""
+          className={`fixed inset-0 ${floating ? "z-[39]" : "z-[29]"} bg-black/30 backdrop-blur-[3px] transition-[opacity,visibility] duration-200 ease-out motion-reduce:transition-none ${panelOpen ? "visible opacity-100" : "invisible opacity-0"}`}
+        />
+      )}
       <FocusScope contain={panelOpen}>
         <div
           {...modalProps}
@@ -179,14 +245,28 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
             mobilePanel
               ? "fixed inset-0 z-[60] flex h-dvh flex-col justify-end bg-gray-200"
               : pastAnchor
-                ? `fixed ${process.env.NODE_ENV === "development" ? "bottom-20" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"} left-5 lg:left-[max(2.5rem,calc(50%_-_37.5rem))] z-40 max-w-[calc(100vw-2.5rem)] ${compact ? "" : "w-[min(56rem,calc(100vw-2rem))]"}`
+                ? // The floating search spans the same content width as the hero search; compact, only the bar
+                  // inside takes pointer events, so the page beside it stays clickable while its width animates.
+                  `fixed ${process.env.NODE_ENV === "development" ? "bottom-20" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"} left-5 lg:left-[max(2.5rem,calc(50%_-_37.5rem))] right-5 lg:right-[max(2.5rem,calc(50%_-_37.5rem))] z-40 ${compact ? "pointer-events-none" : ""}`
                 : "relative z-30 w-full"
           }
         >
+          {/* Open, reveal and close motion lives in globals.css under [data-search-panel]. */}
           <div
             id={panelId}
-            className={`relative min-h-0 flex-col overflow-hidden [&>output]:pr-14 [&>p]:pr-14 bg-gray-200 text-black md:absolute md:inset-x-0 md:border md:border-black/30 md:shadow-xl ${position.below ? "md:top-full" : "md:bottom-full"} ${mobilePanel ? "flex flex-1" : view ? "flex" : "hidden"}`}
-            style={{ "--portable-search-height": `${position.height}px` } as CSSProperties}
+            data-search-panel=""
+            data-open={panelOpen || undefined}
+            data-below={(!isMobile && position.below) || undefined}
+            data-revealed={revealed || undefined}
+            inert={!panelOpen}
+            className={`relative min-h-0 flex-col overflow-hidden [&>output]:pr-14 [&>p]:pr-14 bg-gray-200 text-black md:absolute md:inset-x-0 md:h-[var(--portable-panel-height)] md:border md:border-black/30 md:shadow-xl ${position.below ? "md:top-full" : "md:bottom-full"} ${mobilePanel ? "flex flex-1" : view ? "flex" : "hidden"}`}
+            style={
+              {
+                "--portable-search-height": `${position.height}px`,
+                // The height variable sizes the content; the panel's height includes its two 1px borders.
+                "--portable-panel-height": `calc(min(${revealed ? "48rem" : "6rem"}, var(--portable-search-height)) + 2px)`,
+              } as CSSProperties
+            }
           >
             <button
               ref={closeButton}
@@ -210,6 +290,9 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
                     topics={topics}
                     tree={tree}
                     view={view}
+                    filtersClose={filtersClose}
+                    closeFilters={closeFilters}
+                    onSettled={reveal}
                   />
                 )}
               </SearchWrapper>
@@ -217,7 +300,9 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
           </div>
           <div
             ref={bar}
-            className={`relative flex min-h-12 items-stretch bg-white text-black ${panelOpen ? "" : "shadow-sm"} ${mobilePanel ? "shrink-0 border-t border-black/30 pb-[env(safe-area-inset-bottom)]" : "border border-black/30"} ${compact ? "w-fit md:w-full" : "w-full"}`}
+            // Compact, the bar is exactly its two buttons wide (2 × 2.75rem plus three 1px borders). Its width
+            // transitions between that and the full width; compacting waits a moment for the panel to fold away.
+            className={`pointer-events-auto relative flex min-h-12 items-stretch overflow-hidden bg-white text-black ${panelOpen ? "" : "shadow-sm"} ${mobilePanel ? "shrink-0 border-t border-black/30 pb-[env(safe-area-inset-bottom)]" : "border border-black/30"} ${instantWidth ? "" : "transition-[width] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"} ${compact ? `w-[calc(5.5rem+3px)] delay-100 ${collapsedOnDesktop ? "" : "md:w-full"}` : "w-full"}`}
           >
             {compact && (
               <button
@@ -271,6 +356,9 @@ function PortablePanel({
   topics,
   tree,
   view,
+  filtersClose,
+  closeFilters,
+  onSettled,
 }: {
   query: string;
   submittedQuery?: string;
@@ -278,11 +366,20 @@ function PortablePanel({
   topics: string[];
   tree: ReturnType<typeof useCollectionTree>;
   view: View | null;
+  filtersClose: Ref<HTMLButtonElement>;
+  closeFilters: () => void;
+  onSettled: () => void;
 }) {
   const t = useTranslations();
   const { query: searchQuery, refine } = useSearchBox();
-  const { indexUiState } = useInstantSearch();
+  const { indexUiState, results: searchResults, status } = useInstantSearch();
   const results = useRef<HTMLElement>(null);
+  const filtersOpen = view === "filters";
+  const settled = view !== null && status === "idle" && Boolean(searchResults) && !searchResults.__isArtificial;
+
+  useEffect(() => {
+    if (settled) onSettled();
+  }, [settled, onSettled]);
 
   useEffect(() => {
     if (searchQuery === query) return;
@@ -296,7 +393,8 @@ function PortablePanel({
   }, [indexUiState.page, indexUiState.query]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col md:max-h-[min(38rem,var(--portable-search-height))]">
+    // The panel sets the height and keeps it whether or not the filters are open, so toggling them never jumps.
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start justify-end gap-1 border-b border-black/20 bg-white pl-1.5 pr-14 py-1">
         <div className="mr-auto max-h-28 min-w-0 overflow-auto p-0.5 empty:hidden">
           <SearchSelection fields={fields} tree={tree} />
@@ -311,22 +409,18 @@ function PortablePanel({
           <SearchIcon name="external" className="size-5" />
         </Link>
       </div>
-      <div
-        className={`grid min-h-0 flex-1 ${view === "filters" ? "md:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]" : ""}`}
-      >
+      {/* Results on the left, filters on the right on larger screens: the filter column's width animates. */}
+      <div className="relative flex min-h-0 flex-1 flex-col [--filters-width:18rem] md:flex-row lg:[--filters-width:22rem]">
         <section
           ref={results}
           aria-label={t("Search results")}
-          className={`min-w-0 overflow-auto overscroll-contain ${view === "filters" ? "hidden md:block" : ""}`}
+          className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain"
         >
           <SearchResults tree={tree} compact submittedQuery={submittedQuery} />
         </section>
-        <aside
-          aria-label={t("Search filters")}
-          className={`min-w-0 overflow-auto overscroll-contain md:border-s md:border-black/25 ${view === "filters" ? "" : "hidden"}`}
-        >
+        <FilterSheet open={filtersOpen} onClose={closeFilters} closeRef={filtersClose}>
           <SearchFilters fields={fields} topics={topics} tree={tree} />
-        </aside>
+        </FilterSheet>
       </div>
     </div>
   );

@@ -103,7 +103,8 @@ function PeriodSlider() {
     <details className="border-b border-black/30">
       <summary className="cursor-pointer px-3 py-3 font-bold uppercase">{t("Search period")}</summary>
       <Slider<number[]>
-        className="mx-3 pb-4"
+        // Inset so the thumbs, which centre on the track ends, never touch the panel edge or get clipped.
+        className="mx-3 mb-3 border border-black/15 bg-white px-5 pb-2 pt-3"
         minValue={min}
         maxValue={max}
         value={value}
@@ -116,7 +117,7 @@ function PeriodSlider() {
       >
         <div className="flex justify-between gap-2">
           <Label className="sr-only">{t("Search period")}</Label>
-          <SliderOutput className="w-full text-sm tabular-nums">
+          <SliderOutput className="w-full text-center text-sm font-medium tabular-nums">
             {({ state }) => `${state.values[0]} – ${state.values[1]}`}
           </SliderOutput>
         </div>

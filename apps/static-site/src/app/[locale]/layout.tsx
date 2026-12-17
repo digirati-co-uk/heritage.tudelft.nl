@@ -3,6 +3,7 @@ import "../globals.css";
 import { SlotContext } from "@/blocks/slot-context";
 import { GlobalFooter } from "@/components/GlobalFooter";
 import { GlobalHeader } from "@/components/GlobalHeader";
+import { SearchShortcut } from "@/components/search/SearchShortcut";
 import { getBasicMetadata, getMdx } from "@/helpers/metadata";
 import { routing } from "@/i18n/routing";
 import type { Metadata } from "next";
@@ -125,7 +126,9 @@ export default async function RootLayout({
           <NextIntlClientProvider locale={locale}>
             <SlotContext name="locale" value={locale}>
               <GlobalHeader />
-              <main className="flex w-full flex-col items-center">{children}</main>
+              <SearchShortcut>
+                <main className="flex w-full flex-col items-center">{children}</main>
+              </SearchShortcut>
               {process.env.NODE_ENV !== "production" ? (
                 <>
                   <BlockEditor showToggle rsc />

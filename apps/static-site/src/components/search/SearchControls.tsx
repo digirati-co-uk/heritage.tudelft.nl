@@ -12,6 +12,8 @@ const paths = {
   external: "M13 3h8v8m0-8-10 10m6 0v7H4V7h7",
   down: "m6 9 6 6 6-6",
   up: "m6 15 6-6 6 6",
+  link: "M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1",
+  check: "m5 12 5 5L20 7",
 };
 
 export function SearchIcon({ name, className = "size-6" }: { name: keyof typeof paths; className?: string }) {
