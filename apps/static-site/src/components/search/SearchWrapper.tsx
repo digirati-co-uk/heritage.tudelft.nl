@@ -1,6 +1,6 @@
 "use client";
 
-import { createTypesense, type SearchFields } from "@/search";
+import { type SearchFields, createTypesense } from "@/search";
 import { useTranslations } from "next-intl";
 import { type ComponentProps, useEffect, useMemo, useState } from "react";
 import { InstantSearch } from "react-instantsearch";
@@ -31,9 +31,13 @@ export function SearchWrapper({
 
   useEffect(() => {
     let mounted = true;
+    let cancel: (() => void) | undefined;
     createTypesense({ randomizeEmpty })
       .then((nextSearch) => {
-        if (mounted) setSearch(nextSearch);
+        if (mounted) {
+          cancel = nextSearch.cancel;
+          setSearch(nextSearch);
+        }
       })
       .catch((err) => {
         console.error("Failed to initialize search", err);
@@ -42,6 +46,7 @@ export function SearchWrapper({
 
     return () => {
       mounted = false;
+      cancel?.();
     };
   }, [randomizeEmpty]);
 
@@ -51,7 +56,13 @@ export function SearchWrapper({
         {t("Search unavailable")}
       </p>
     );
-  if (!search) return <output className="block p-4">{t("Searching collections")}</output>;
+  if (!search)
+    return (
+      <>
+        <div aria-hidden="true" className="search-progress" />
+        <output className="block p-4">{t("Searching collections")}</output>
+      </>
+    );
 
   return (
     <InstantSearch

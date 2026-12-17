@@ -85,7 +85,7 @@ export async function createTypesense({ randomizeEmpty = true } = {}) {
   });
   const { facets, fields } = await schemaPromise;
   const client = new TypesenseInstantSearchAdapter({
-    server: typesenseServerConfig,
+    server: { ...typesenseServerConfig },
     additionalSearchParameters: {
       query_by: ["label", "summary", "type", "plaintext", "collections", ...facets].join(","),
       highlight_fields: "label,summary,plaintext",
@@ -97,25 +97,58 @@ export async function createTypesense({ randomizeEmpty = true } = {}) {
     },
   });
 
-  if (randomizeEmpty) {
-    const search = client.searchClient.search.bind(client.searchClient) as (
-      requests: SearchRequest[],
-    ) => Promise<unknown>;
-    const seed = Math.floor(Math.random() * 2147483646) + 1;
+  // The InstantSearch adapter doesn't expose the SDK's per-request abortSignal.
+  // Keep cancellation local to this widget and leave facet autocomplete independent.
+  let active: AbortController | undefined;
+  let latest: Promise<unknown>;
+  const multi = client.typesenseClient.multiSearch;
+  const perform = multi.perform.bind(multi);
+  multi.perform = (async (...[batch, params, options]: Parameters<typeof perform>) => {
+    const signal = active?.signal;
+    if (!signal || batch.searches.some((query) => query.facet_query)) return perform(batch, params, options);
+    try {
+      return await perform(batch, params, { ...options, abortSignal: signal });
+    } catch (error) {
+      if (!signal.aborted) throw error;
+      // Skip response adaptation for cancelled batches. The caller follows the new search below.
+      return { results: [] };
+    }
+  }) as typeof perform;
+  // The adapter's default clearCache replaces the underlying client and drops the signal hook.
+  client.clearCache = () => {
+    client.typesenseClient.clearCache();
+    return client.searchClient;
+  };
+
+  const search = client.searchClient.search.bind(client.searchClient) as (
+    requests: SearchRequest[],
+  ) => Promise<unknown>;
+  const seed = Math.floor(Math.random() * 2147483646) + 1;
+  client.searchClient.search = ((requests: SearchRequest[]) => {
+    active?.abort();
+    const controller = new AbortController();
+    active = controller;
     // Keep a stable browse order per widget while preserving text relevance.
-    client.searchClient.search = ((requests: SearchRequest[]) =>
-      search(
-        requests.map((request) =>
+    const batch = randomizeEmpty
+      ? requests.map((request) =>
           request.indexName === TYPESENSE_COLLECTION_NAME && !request.params?.query?.trim()
             ? { ...request, indexName: `${request.indexName}/sort/_rand(${seed}):asc` }
             : request,
-        ),
-      )) as SearchClient["search"];
-  }
+        )
+      : requests;
+    // InstantSearch treats a rejection as a failed search. Resolve superseded calls
+    // after the current one so its query ID wins without flashing empty results.
+    latest = search(batch).then((result) => (controller.signal.aborted && active ? latest : result));
+    return latest;
+  }) as SearchClient["search"];
 
   return {
     facets,
     fields,
+    cancel: () => {
+      active?.abort();
+      active = undefined;
+    },
     hasCollectionFacet: fields.collections === "collectionSlugs",
     facetConfig,
     client,
