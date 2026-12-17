@@ -69,6 +69,10 @@ The public IIIF index, featured feed and hydrated detail pages share this list.
 The header and overview read the same feed. The search tree uses the breadcrumb
 paths in `collections/site/collection.json` for deeper levels.
 
+Central Heritage and Faculty Collections come directly from the CollectiveAccess
+export. Their UUIDs map to stable URLs in `apps/iiif/scripts/flat-manifests.js`.
+Update membership in the export so navigation, breadcrumbs and search agree.
+
 ### Sorting collections
 
 For a manual top-level order, move the existing entries in `&featuredCollections`.
@@ -86,7 +90,7 @@ in `apps/iiif/.iiifrc-base.yml`, alongside `extract-thumbnail-local`.
     byCollection:
       collections/mgm: label
       collections/tresor: preserve
-      collections/museumcollectie: source
+      collections/centrale-erfgoedcollectie: source
 ```
 
 - `label` sorts by the preferred language (English by default), falling back to
@@ -100,15 +104,16 @@ IIIF with `pnpm --filter @repo/iiif build` before rebuilding the site.
 
 ### Collection descriptions and covers
 
-Use the collection label, summary and thumbnail in IIIF. Put the introductory
-paragraph first in each language's summary array. Extra paragraphs can be
-expanded on the overview. A collection with no digital objects can use an empty
-`items` array.
+Collection overviews use the IIIF Description or Beschrijving metadata when present,
+with the summary as a fallback. Cards keep the short summary. Put the introductory
+paragraph first in each language's array. Extra paragraphs can be expanded on the overview.
+A collection with no digital objects can use an empty `items` array.
 
 For an art-directed cover, add a key such as `collections/tresor` to
 `apps/static-site/src/collection-covers.json`, following the `featured` example.
-Use a local manifest slug or an absolute manifest URL, a zero-based canvas index
-or canvas ID and a pixel region (`crop`). The optional `cropMobile` overrides
+Use a local manifest slug or an absolute manifest URL and a pixel region (`crop`).
+Use `painting` for the stable painting annotation ID when scans can be reordered.
+Otherwise `canvas` accepts a zero-based index or canvas ID. The optional `cropMobile` overrides
 that region on smaller screens. Only configured collections show an immersive
 hero. Other pages start with breadcrumbs, title and compact floating search.
 Collection thumbnails remain available on cards.

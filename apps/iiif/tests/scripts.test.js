@@ -64,6 +64,17 @@ test("search and related-object extraction handle absent metadata", async () => 
   assert.deepEqual(await related.handler({}, api, {}), {});
 });
 
+test("search records keep an empty string when a title is unavailable", async () => {
+  const search = steps.find((step) => step.id === "extract-search-record");
+  for (const label of [undefined, {}, { nl: ["  "] }]) {
+    const result = await search.handler(
+      { slug: "manifests/untitled", type: "Manifest" },
+      { resource: { label }, meta: { value: Promise.resolve({}) } },
+    );
+    assert.equal(result.search.record.label, "");
+  }
+});
+
 test("search facets combine translated object metadata and choose a year for source dates", async () => {
   const search = steps.find((step) => step.id === "extract-search-record");
   const runSearch = async (metadata, { collections = [], navDate, type = "Manifest" } = {}) => {

@@ -69,7 +69,7 @@ export const extractSearchRecord = extract(
           objectType: pageType === "Object" ? objectType : undefined,
           year,
           slug: resource.slug,
-          label: getValue(description.label),
+          label: getValue(description.label)?.trim() || "",
           full_label: description.label,
           summary: getValue(description.summary),
           full_summary: description.summary || undefined,

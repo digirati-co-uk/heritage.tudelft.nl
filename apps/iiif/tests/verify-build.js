@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { open } from "sqlite";
 import sqlite3 from "sqlite3";
+import { flatManifests } from "../scripts/flat-manifests.js";
 
 const read = async (path) =>
   JSON.parse(
@@ -31,6 +32,35 @@ const records = (
   .trim()
   .split("\n")
   .map(JSON.parse);
+// Check the actual export, including empty leaves and levels beyond the featured cards.
+const source = new URL("../manifests/collective-access/collections/", import.meta.url);
+const site = await read("collections/site/collection.json");
+const snippets = new Map(site.items.map((item) => [item["hss:slug"], item]));
+const indexed = new Map(records.map((record) => [record.slug, record]));
+const parentBySlug = new Map();
+const sourceSlugs = [];
+for (const file of await readdir(source)) {
+  if (!file.endsWith(".json")) continue;
+  const collection = JSON.parse(await readFile(new URL(file, source), "utf8"));
+  const slug = flatManifests.rewrite(file.slice(0, -5), collection);
+  sourceSlugs.push(slug);
+  const page = await read(`${slug}/collection.json`);
+  const children = collection.items.map((item) => {
+    const child = flatManifests.rewrite(new URL(item.id).pathname.slice(0, -5), item);
+    if (item.type === "Collection") parentBySlug.set(child, slug);
+    return child;
+  });
+  assert.deepEqual(collectionSlugs(page).sort(), children.sort(), `Missing members in ${slug}`);
+}
+for (const slug of sourceSlugs) {
+  assert.ok(indexed.has(slug), `Missing search record for ${slug}`);
+  const parent = parentBySlug.get(slug);
+  if (parent) {
+    assert.equal(snippets.get(slug)?.partOf?.at(-1)?.["hss:slug"], parent, slug);
+  } else {
+    assert.ok(collectionSlugs(featured).includes(slug), `Unfeatured CollectiveAccess root: ${slug}`);
+  }
+}
 const manifestRecords = new Map(
   records
     .filter((record) => record.type === "Manifest")

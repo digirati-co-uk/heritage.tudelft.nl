@@ -84,6 +84,7 @@ test("search CLI reconciles complete builds against a disposable local collectio
 
   const manifest = (id) => ({ id, type: "Manifest", slug: `manifests/${id}`, label: id });
   const pool = Array.from({ length: 70 }, (_, i) => manifest(`object-${i}`));
+  pool[2].label = "";
   const illustration = manifest("illustration");
   const archive = { id: "archive", type: "Collection", slug: "collections/archive", label: "Archive" };
   await writeBuild([...pool, illustration, archive]);
@@ -100,6 +101,7 @@ test("search CLI reconciles complete builds against a disposable local collectio
     assert.equal(response.status, 201);
   }
   const get = async (id) => request(`/documents/${encodeURIComponent(id)}`);
+  assert.equal((await (await get(pool[2].id)).json()).label, "");
   const count = async () => (await (await request()).json()).num_documents;
   assert.deepEqual((await (await get("publications/article")).json()).full_label, { en: ["Article"], nl: ["Artikel"] });
 
