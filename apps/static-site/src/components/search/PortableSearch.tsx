@@ -10,6 +10,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -42,6 +43,34 @@ function subscribeToMobile(change: () => void) {
   const media = window.matchMedia(mobileQuery);
   media.addEventListener("change", change);
   return () => media.removeEventListener("change", change);
+}
+
+// Safe-area insets protect the home indicator. The keyboard can instead shrink
+// and pan the visual viewport while the layout viewport (and 100dvh) stays put.
+// Measure from expansion, before the first character opens the results panel.
+function useMobileViewport(active: boolean) {
+  const [viewport, setViewport] = useState<{ top: number; height: number }>();
+  useLayoutEffect(() => {
+    const visible = window.visualViewport;
+    if (!active || !visible) return;
+    const measure = () => {
+      // Leave pinch zoom to the browser. A full-height viewport needs no adjustment.
+      setViewport(
+        visible.scale === 1 && visible.height < window.innerHeight - 1
+          ? { top: visible.offsetTop, height: visible.height }
+          : undefined,
+      );
+    };
+    measure();
+    visible.addEventListener("resize", measure);
+    visible.addEventListener("scroll", measure);
+    return () => {
+      visible.removeEventListener("resize", measure);
+      visible.removeEventListener("scroll", measure);
+      setViewport(undefined);
+    };
+  }, [active]);
+  return active ? viewport : undefined;
 }
 
 export function PortableSearch(props: PortableSearchProps) {
@@ -80,6 +109,8 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
   const mobilePanel = isMobile && panelOpen;
   const compact = !expanded && !view && !query;
   const collapsedOnDesktop = pastAnchor && compact;
+  const viewport = useMobileViewport(isMobile && !compact);
+  const mobileDock = mobilePanel || Boolean(viewport);
 
   // The panel opens as a short loading strip and grows to full height once its first results arrive.
   const [revealed, setRevealed] = useState(false);
@@ -241,9 +272,10 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
               close();
             }
           }}
+          style={viewport}
           className={
-            mobilePanel
-              ? "fixed inset-0 z-[60] flex h-dvh flex-col justify-end bg-gray-200"
+            mobileDock
+              ? `fixed inset-x-0 top-0 z-[60] flex h-dvh flex-col justify-end ${mobilePanel ? "bg-gray-200" : "pointer-events-none"}`
               : pastAnchor
                 ? // The floating search spans the same content width as the hero search; compact, only the bar
                   // inside takes pointer events, so the page beside it stays clickable while its width animates.
@@ -302,7 +334,7 @@ function PortableSearchBar({ featured, collection, slug, docked = false }: Porta
             ref={bar}
             // Compact, the bar is exactly its two buttons wide (2 × 2.75rem plus three 1px borders). Its width
             // transitions between that and the full width; compacting waits a moment for the panel to fold away.
-            className={`pointer-events-auto relative flex min-h-12 items-stretch overflow-hidden bg-white text-black ${panelOpen ? "" : "shadow-sm"} ${mobilePanel ? "shrink-0 border-t border-black/30 pb-[env(safe-area-inset-bottom)]" : "border border-black/30"} ${instantWidth ? "" : "transition-[width] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"} ${compact ? `w-[calc(5.5rem+3px)] delay-100 ${collapsedOnDesktop ? "" : "md:w-full"}` : "w-full"}`}
+            className={`pointer-events-auto relative flex min-h-12 items-stretch overflow-hidden bg-white text-black ${panelOpen ? "" : "shadow-sm"} ${mobileDock ? "shrink-0 border-t border-black/30 pb-[env(safe-area-inset-bottom)]" : "border border-black/30"} ${instantWidth ? "" : "transition-[width] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"} ${compact ? `w-[calc(5.5rem+3px)] delay-100 ${collapsedOnDesktop ? "" : "md:w-full"}` : "w-full"}`}
           >
             {compact && (
               <button

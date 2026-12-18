@@ -146,3 +146,49 @@ test("a hero query stays visible when docked and reopens formatted results", asy
     await browser.close();
   }
 });
+
+test("on phones the empty bar and results follow the keyboard before and after typing", async () => {
+  const browser = await engine.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await page.goto(`${origin}/en/collections`, { waitUntil: "networkidle", timeout: 90000 });
+    await button(page, "Expand search").tap();
+    await focused(query(page));
+    // Desktop test engines don't summon a software keyboard. Simulate Android's
+    // viewport resize and the additional offset when Safari pans to a field.
+    async function keyboard(height, top = 0) {
+      await page.evaluate(
+        ({ height, top }) => {
+          Object.defineProperties(visualViewport, {
+            height: { configurable: true, value: height },
+            offsetTop: { configurable: true, value: top },
+          });
+          visualViewport.dispatchEvent(new Event(top ? "scroll" : "resize"));
+        },
+        { height, top },
+      );
+      await page.waitForFunction(
+        (bottom) => {
+          const rect = document.querySelector("[data-search-panel] + div").getBoundingClientRect();
+          return Math.abs(rect.bottom - bottom) < 1 && rect.height >= 44;
+        },
+        top + height,
+        { timeout: 5000 },
+      );
+    }
+    await keyboard(470);
+    assert.equal(await page.getByRole("dialog").count(), 0);
+    await query(page).fill("Delft");
+    const dialog = page.getByRole("dialog", { name: "Search in collections" });
+    await dialog.locator("article").first().waitFor();
+    await keyboard(470, 55);
+    assert.equal((await dialog.boundingBox()).y, 55);
+    await button(dialog, "Filters").tap();
+    await dialog.getByRole("searchbox", { name: "Search in collections" }).focus();
+    await keyboard(380);
+    await keyboard(844);
+    assert.equal((await dialog.boundingBox()).height, 844);
+  } finally {
+    await browser.close();
+  }
+});
