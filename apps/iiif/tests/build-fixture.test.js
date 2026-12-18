@@ -111,6 +111,9 @@ test("cold and warm IIIF builds publish normalized labels and fresh metadata", a
         ...config,
         config: {
           ...config.config,
+          // This fixture tests authored labels and metadata, without a live translation service.
+          "metadata-analysis": { ...config.config["metadata-analysis"], translate: false },
+          "extract-topics": { ...config.config["extract-topics"], translate: false },
           "collection-item-order": { language: "nl", byCollection: { "collections/parent": "label" } },
         },
         collections: {

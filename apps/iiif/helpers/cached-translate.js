@@ -1,4 +1,7 @@
 const cache = {};
+// The build runs in a fresh process. Stop sending new requests after a 429,
+// but keep serving translations already obtained during this build.
+let rateLimited = false;
 export async function cachedTranslate(
   _text,
   from,
@@ -10,6 +13,7 @@ export async function cachedTranslate(
   if (cache[key]) {
     return cache[key];
   }
+  if (rateLimited) return text;
   const url = new URL("https://translate.googleapis.com/translate_a/single");
   url.search = new URLSearchParams({
     client: "gtx",
@@ -19,6 +23,11 @@ export async function cachedTranslate(
     q: text,
   }).toString();
   const response = await request(url);
+  if (response.status === 429) {
+    if (!rateLimited) console.warn("Translation rate limit reached. Keeping original metadata labels for this build.");
+    rateLimited = true;
+    return text;
+  }
   if (!response.ok) {
     throw new Error(`Translation request failed (${response.status})`);
   }
