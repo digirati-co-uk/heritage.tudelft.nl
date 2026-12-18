@@ -40,12 +40,14 @@ export function SearchSelection({
     })),
   );
   // One chip per top-most selected collection, so a partly selected parent shows its remaining children.
-  const collectionChips = selectionChips(tree.graph, collections.selected).map((slug) => ({
-    key: `${fields.collections}:${slug}`,
-    title: collectionLabel(slug),
-    color: tree.bySlug.get(slug)?.color,
-    remove: () => collections.remove(slug),
-  }));
+  const collectionChips = selectionChips(tree.graph, collections.selected)
+    .filter((slug) => slug !== scope)
+    .map((slug) => ({
+      key: `${fields.collections}:${slug}`,
+      title: collectionLabel(slug),
+      color: tree.bySlug.get(slug)?.color,
+      remove: () => collections.remove(slug),
+    }));
   const isPageType = ({ key }: { key: string }) => key.startsWith(`${fields.pageType}:`);
   const chips = [
     ...refinementChips.filter(isPageType),

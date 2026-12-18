@@ -225,3 +225,28 @@ test("the copy search link is offered on the full search page only", async () =>
     await browser.close();
   }
 });
+
+test("collection scope checks the whole branch and can be narrowed from the facet panel", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${origin}/en/collections/mgm`, { waitUntil: "networkidle", timeout: 90000 });
+    await button(page, "Filters").click();
+    const dialog = page.getByRole("dialog");
+    const parent = dialog.locator('input[value="collections/mgm"]');
+    await parent.waitFor();
+    assert.ok(await parent.isChecked());
+    await parent.locator("xpath=../..").getByRole("button").click();
+    const minerals = dialog.locator('input[value="collections/mgm-minerals"]');
+    assert.ok(await minerals.isChecked());
+    const chip = dialog.getByRole("button", { name: /Remove In Mineralogical/ });
+    assert.equal(await chip.count(), 1);
+    await minerals.uncheck();
+    await chip.waitFor({ state: "detached" });
+    assert.equal(await parent.getAttribute("data-selection"), "some");
+    assert.ok(await dialog.locator('input[value="collections/mgm-archive-excursion-guides"]').isChecked());
+    assert.ok(!(await minerals.isChecked()));
+  } finally {
+    await browser.close();
+  }
+});

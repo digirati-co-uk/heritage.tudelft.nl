@@ -9,10 +9,12 @@ import { SearchIcon } from "./SearchControls";
 import {
   type CollectionGraph,
   collectionGraph,
+  descendantsOf,
   deselectCollection,
   selectionState,
   toggleCollection,
 } from "./collectionSelection";
+import { scopeFromFilter } from "./searchState";
 
 export type CollectionNode = {
   slug: string;
@@ -62,17 +64,29 @@ type FilterNode = Omit<CollectionNode, "children"> & { children: FilterNode[]; t
 export function useCollectionSelection(attribute: string, graph: CollectionGraph) {
   const { indexUiState, setIndexUiState } = useInstantSearch();
   const values = indexUiState.refinementList?.[attribute];
+  // A collection page starts with one scope filter. Show that same branch
+  // checked, without adding a second chip or changing the initial search URL.
+  const scope = !values?.length && scopeFromFilter(indexUiState.configure?.filters);
   const key = values?.join("\n") ?? "";
   // biome-ignore lint/correctness/useExhaustiveDependencies: the joined values identify the selection.
-  const selected = useMemo<ReadonlySet<string>>(() => new Set(values), [key]);
+  const selected = useMemo<ReadonlySet<string>>(
+    () => new Set(scope ? [scope, ...descendantsOf(graph, scope)] : values),
+    [graph, key, scope],
+  );
   const update = useCallback(
     (change: (current: string[]) => string[]) =>
       setIndexUiState((state) => ({
         ...state,
-        refinementList: { ...state.refinementList, [attribute]: change(state.refinementList?.[attribute] ?? []) },
+        // Convert the initial constraint into editable refinements on the first
+        // change. Keeping it as an AND filter would silently exclude other branches.
+        configure: scope ? { ...state.configure, filters: undefined } : state.configure,
+        refinementList: {
+          ...state.refinementList,
+          [attribute]: change(scope ? [...selected] : (state.refinementList?.[attribute] ?? [])),
+        },
         page: undefined,
       })),
-    [attribute, setIndexUiState],
+    [attribute, scope, selected, setIndexUiState],
   );
   return {
     selected,
