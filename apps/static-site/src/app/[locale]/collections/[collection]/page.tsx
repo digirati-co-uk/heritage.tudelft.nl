@@ -1,7 +1,9 @@
 import { Page } from "@/components/Page";
-import { CollectionPage } from "@/components/pages/CollectionPage";
+import { ServerCollectionSplashImage, getCollectionCover } from "@/components/iiif/CollectionSplashImage.server";
+import { CollectionPage2 } from "@/components/pages/CollectionPage2";
+import { PortableSearch } from "@/components/search/PortableSearch";
 import { baseURL, getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
-import { loadCollection } from "@/iiif";
+import { loadCollection, loadSearchCollections } from "@/iiif";
 import { getFixedSizesFromService, getValue } from "@iiif/helpers";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
@@ -33,8 +35,7 @@ export async function generateMetadata({
   const previewSize = services
     ?.flatMap(getFixedSizesFromService)
     .filter(
-      ({ id, width, height }) =>
-        id && width > (thumbnailWidth ?? 0) && width <= 1200 && height > 0 && height <= 1200,
+      ({ id, width, height }) => id && width > (thumbnailWidth ?? 0) && width <= 1200 && height > 0 && height <= 1200,
     )
     .sort((a, b) => b.width - a.width)[0];
 
@@ -69,48 +70,26 @@ export default async function Collection({
   const { collection, locale } = await params;
   setRequestLocale(locale);
   const slug = `collections/${collection}`;
-  const { collection: collectionData, meta } = await loadCollection(slug);
+  const [{ collection: collectionData }, featured] = await Promise.all([loadCollection(slug), loadSearchCollections()]);
 
   if (!collectionData) notFound();
 
+  const colour = collectionData.background || (collectionData.partOf || []).find((c) => c.background)?.background;
+
+  const hasCover = !!getCollectionCover(slug);
   return (
-    <Page>
-      <CollectionPage collection={collectionData as any} meta={meta as any} slug={slug} />
-    </Page>
+    <>
+      {hasCover && <ServerCollectionSplashImage slug={slug} collection={collectionData} />}
+      <div className={hasCover ? "w-full max-w-screen-xl -mt-24 mb-12 px-5 lg:px-10" : undefined}>
+        <PortableSearch docked={!hasCover} featured={featured} collection={collectionData} slug={slug} />
+      </div>
+      <Page
+        breadcrumbs={hasCover ? undefined : collectionData.partOf}
+        current={collectionData.label}
+        background={colour}
+      >
+        <CollectionPage2 collection={collectionData} slug={slug} hasCover={hasCover} />
+      </Page>
+    </>
   );
 }
-
-// // Which collections should be generated at build time?
-// This doesn't work locally unless you have the test server loaded. Leaving this off for now.
-// export function getStaticPaths() {
-//   const collections = Object.entries(siteMap)
-//     .filter(([slug, obj]) => obj.type === "Collection")
-//     .map(([slug, obj]) => {
-//       return {
-//         params: {
-//           slug: slug.replace("collections/", ""),
-//         },
-//       };
-//     });
-
-//   const paths = [];
-//   for (const collection of collections) {
-//     paths.push({
-//       params: {
-//         collection: collection.params.slug,
-//         locale: "en",
-//       },
-//     });
-//     paths.push({
-//       params: {
-//         collection: collection.params.slug,
-//         locale: "nl",
-//       },
-//     });
-//   }
-
-//   return {
-//     paths,
-//     fallback: true,
-//   };
-// }

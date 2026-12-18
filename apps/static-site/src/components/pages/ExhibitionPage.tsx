@@ -57,6 +57,12 @@ export default function ExhibitionPage(props: ExhibitionPageProps) {
           cutCorners: true,
           fullTitleBar: !useOldHeader.includes(props.slug),
           viewTransition: false,
+          showRangeTitles: true,
+          showProgressBar: false,
+          showProgressTableOfContents: false,
+          showNavigationControls: false,
+          metadataPopup: false,
+          ignoreCanvasBackgrounds: true,
         }}
         content={props.content}
       />

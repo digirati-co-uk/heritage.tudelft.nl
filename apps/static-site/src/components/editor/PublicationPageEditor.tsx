@@ -4,20 +4,28 @@ import "@mdxeditor/editor/style.css";
 import "./mdx-editor.css";
 
 import type { Publication } from "contentlayer/generated";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Button, Dialog, DialogTrigger, Modal } from "react-aria-components";
 import { createPortal } from "react-dom";
 import InitializedMDXEditor from "./InitializedMDXEditor";
 import "iiif-browser/dist/index.css";
-import { useStore } from "@nanostores/react";
 import { editingMode } from "@page-blocks/client";
 import { IIIFBrowser } from "iiif-browser";
+import { type PublicationCollection, PublicationCollectionPicker } from "./PublicationCollectionPicker";
+
+export type PublicationEditorFields = Pick<Publication, "title" | "date" | "author" | "toc" | "seeAlso" | "image" | "relatedCollections">;
 
 export function PublicationPageEditor({
   publication,
+  collections,
   updateMarkdown,
   children,
-}: { publication: Publication; updateMarkdown: (markdown: string) => void; children: React.Node }) {
+}: {
+  publication: Publication;
+  collections: PublicationCollection[];
+  updateMarkdown: (markdown: string, fields: PublicationEditorFields) => Promise<void>;
+  children: ReactNode;
+}) {
   // create a ref to the editor component
   const markdown = publication.body.raw;
   const ref = useRef<MDXEditorMethods>(null);
@@ -25,7 +33,7 @@ export function PublicationPageEditor({
   const initialMdx = useRef<string | null>(null);
   const [container, setContainer] = useState<HTMLElement | null>(null);
 
-  const $editingMode = useStore(editingMode);
+  const isEditing = useSyncExternalStore(editingMode.listen, editingMode.get, editingMode.get);
 
   useLayoutEffect(() => {
     setContainer(document.getElementById("frontmatter-editor"));
@@ -37,44 +45,40 @@ export function PublicationPageEditor({
   const [showTableOfContents, setShowTableOfContents] = useState(publication.toc || false);
   const [showSeeAlso, setShowSeeAlso] = useState(publication.seeAlso || false);
   const [image, setImage] = useState(publication.image || "");
+  const [selectedCollections, setSelectedCollections] = useState(collections);
+  const [saving, startSave] = useTransition();
+  const collectionSlugs = selectedCollections.map(({ slug }) => slug);
 
   const unsavedChanges =
     _unsavedChanges ||
     title !== publication.title ||
-    date !== publication.date ||
-    author !== publication.author ||
-    showTableOfContents !== publication.toc ||
-    showSeeAlso !== publication.seeAlso ||
-    image !== publication.image;
+    date !== (publication.date || "") ||
+    author !== (publication.author || "") ||
+    showTableOfContents !== Boolean(publication.toc) ||
+    showSeeAlso !== Boolean(publication.seeAlso) ||
+    image !== (publication.image || "") ||
+    JSON.stringify(collectionSlugs) !== JSON.stringify(publication.relatedCollections || []);
 
   const onSave = () => {
-    if (!ref.current) return;
-    // Update markdown AND frontmatter.
-    let frontmatter = "---";
-    if (title) {
-      frontmatter += `\ntitle: ${title}`;
-    }
-    if (date) {
-      frontmatter += `\ndate: ${date}`;
-    }
-    if (author) {
-      frontmatter += `\nauthor: ${author}`;
-    }
-    if (showTableOfContents) {
-      frontmatter += "\ntoc: true";
-    }
-    if (showSeeAlso) {
-      frontmatter += "\nseeAlso: true";
-    }
-    if (image) {
-      frontmatter += `\nimage: ${image}`;
-    }
-    frontmatter += "\n---\n\n";
+    if (!ref.current || !title.trim()) return;
 
-    updateMarkdown(frontmatter + ref.current.getMarkdown());
+    const body = ref.current.getMarkdown();
+    startSave(async () => {
+      await updateMarkdown(_unsavedChanges ? body : publication.body.raw, {
+        title,
+        date,
+        author,
+        toc: showTableOfContents,
+        seeAlso: showSeeAlso,
+        image,
+        relatedCollections: collectionSlugs,
+      });
+      initialMdx.current = body;
+      setUnsavedChanges(false);
+    });
   };
 
-  if (!$editingMode) {
+  if (!isEditing) {
     return children;
   }
 
@@ -175,6 +179,8 @@ export function PublicationPageEditor({
                 />
               </div>
 
+              <PublicationCollectionPicker selected={selectedCollections} onChange={setSelectedCollections} />
+
               <DialogTrigger>
                 <Button>Choose manifest</Button>
                 <Modal isDismissable className="react-aria-Modal z-50 flex max-h-full justify-center p-2">
@@ -228,7 +234,7 @@ export function PublicationPageEditor({
         {unsavedChanges && <div className="px-2">You have unsaved changes</div>}
         <Button
           onPress={onSave}
-          isDisabled={!unsavedChanges}
+          isDisabled={!unsavedChanges || !title.trim() || saving}
           className="bg-blue-500 disabled:opacity-50 hover:bg-blue-700 text-white py-1 px-3 rounded"
         >
           Save changes

@@ -88,6 +88,7 @@ export async function CollectionPage(props: CollectionPageProps) {
           </div>
         ) : null}
         <SharingAndViewingLinks
+          sharingOptionsOpen={false}
           resource={{
             id: props.collection.id,
             type: "collection",

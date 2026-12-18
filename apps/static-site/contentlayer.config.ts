@@ -39,6 +39,7 @@ const Publication = defineDocumentType(() => ({
     imageWidth: { type: "number", required: false },
     imageHeight: { type: "number", required: false },
     hero: { type: "string", required: false },
+    relatedCollections: { type: "list", of: { type: "string" }, required: false },
     toc: { type: "boolean", default: false, required: false },
     seeAlso: { type: "boolean", default: false, required: false },
     depth: { type: "number", default: 3 },

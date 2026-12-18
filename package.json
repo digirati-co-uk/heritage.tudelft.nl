@@ -29,36 +29,10 @@
   "engines": {
     "node": ">=20"
   },
-  "packageManager": "pnpm@9.12.1",
-  "pnpm": {
-    "overrides": {
-      "react-iiif-vault": "2.0.5",
-      "@iiif/parser": "2.2.5",
-      "@iiif/helpers": "^1.5.4",
-      "react": "19.2.0",
-      "react-dom": "19.2.0",
-      "mdx-bundler": "9.2.1",
-      "@tanstack/react-query": "^5.90.5",
-      "@atlas-viewer/atlas": "3.0.3",
-      "@page-blocks/client": "https://pkg.pr.new/@page-blocks/client@7f5aaad",
-      "@page-blocks/core": "https://pkg.pr.new/@page-blocks/core@7f5aaad",
-      "@page-blocks/file-system": "https://pkg.pr.new/@page-blocks/file-system@7f5aaad",
-      "@page-blocks/next": "https://pkg.pr.new/@page-blocks/next@7f5aaad",
-      "@page-blocks/node": "https://pkg.pr.new/@page-blocks/node@7f5aaad",
-      "@page-blocks/react": "https://pkg.pr.new/@page-blocks/react@7f5aaad",
-      "@page-blocks/react-client": "https://pkg.pr.new/@page-blocks/react-client@7f5aaad",
-      "@page-blocks/react-editor": "https://pkg.pr.new/@page-blocks/react-editor@7f5aaad",
-      "@page-blocks/screenshots": "https://pkg.pr.new/@page-blocks/screenshots@7f5aaad",
-      "@page-blocks/web-components": "https://pkg.pr.new/@page-blocks/web-components@7f5aaad"
-    }
-  },
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
+  "packageManager": "pnpm@11.21.0",
   "dependencies": {
     "bun-types": "*",
-    "@atlas-viewer/atlas": "^3.0.0",
+    "@atlas-viewer/atlas": "3.3.6",
     "@types/react-lazy-load-image-component": "^1.6.3",
     "react-instantsearch-router-nextjs": "^7.7.0",
     "react-social-icons": "^6.14.0"

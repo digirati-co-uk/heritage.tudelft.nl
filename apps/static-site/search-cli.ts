@@ -1,13 +1,28 @@
 #!/usr/bin/env node
 
 import { existsSync } from "node:fs";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { cwd, exit } from "node:process";
 import chalk from "chalk";
 import cliProgress from "cli-progress";
 import { Command } from "commander";
-import Typesense from "typesense";
+import Typesense, { Errors } from "typesense";
+import type { CollectionFieldSchema } from "typesense/lib/Typesense/Collection.js";
+import type { CollectionCreateSchema } from "typesense/lib/Typesense/Collections.js";
+import type { ImportResponse } from "typesense/lib/Typesense/Documents.js";
+import { fullSummaryField, searchFacetFields } from "../iiif/helpers/search-fields.js";
+import {
+  createCollectionParents,
+  documentIds,
+  parseJsonLines,
+  planStaleDocuments,
+  prepareManifestDocuments,
+  preparePublicationDocuments,
+  readCompleteIIIFIndex,
+  readCompletePublications,
+} from "./search-indexing.mjs";
+import exhibitionCollections from "./src/exhibition-collections.json" with { type: "json" };
 
 const IIIF_DIRECTORY = resolve(cwd(), "../iiif/build");
 const IIIF_SOURCE_DIRECTORY = resolve(cwd(), "../iiif");
@@ -67,160 +82,142 @@ function createLogger(isCI = false): Logger {
   };
 }
 
-async function readJsonFile(path: string): Promise<any> {
-  try {
-    const content = await readFile(path, "utf-8");
-    return JSON.parse(content);
-  } catch (error) {
-    throw new Error(`Failed to read JSON file ${path}: ${error}`);
-  }
-}
+const indexedFields = [...searchFacetFields, fullSummaryField];
 
-async function readPublications(): Promise<any[]> {
-  const publicationsPath = join(
-    cwd(),
-    ".contentlayer/generated/Publication/_index.json",
+function fieldMatches(
+  actual: CollectionFieldSchema | undefined,
+  expected: (typeof indexedFields)[number],
+) {
+  return (
+    actual?.type === expected.type &&
+    Boolean(actual.facet) === Boolean("facet" in expected && expected.facet) &&
+    (actual.index !== false) === (!("index" in expected) || expected.index !== false)
   );
-
-  if (!existsSync(publicationsPath)) {
-    return [];
-  }
-
-  return readJsonFile(publicationsPath);
 }
 
 async function indexManifests(options: {
-  recreate?: boolean;
+  createOnly?: boolean;
   allowErrors?: boolean;
   silent?: boolean;
 }): Promise<void> {
   const logger = createLogger(options.silent);
 
+  if (!/^[a-zA-Z0-9_-]+$/.test(MANIFESTS_INDEX_NAME)) {
+    throw new Error("Search collection names must contain only letters, digits, hyphens or underscores.");
+  }
+  if (options.createOnly && options.allowErrors) {
+    throw new Error("A replacement collection requires every document to import successfully.");
+  }
   logger.info("Starting manifest indexing...");
 
-  if (!existsSync(join(IIIF_DIRECTORY, "meta/search/manifests.schema.json"))) {
-    logger.error("Manifest schema file not found");
-    exit(1);
-  }
-
-  const schema = await readJsonFile(
-    join(IIIF_DIRECTORY, "/meta/search/manifests.schema.json"),
-  );
-  const data = await readFile(
-    join(IIIF_DIRECTORY, "/meta/search/manifests.jsonl"),
-    "utf-8",
-  );
-
-  const jsonDocuments = data
-    .split("\n")
-    .filter((line) => line.trim())
-    .map((line) => JSON.parse(line));
-
-  const collections = await client.collections().retrieve();
-  const manifestsCollection = collections.find(
-    (c) => c.name === MANIFESTS_INDEX_NAME,
-  );
-  const needsRecreation = !manifestsCollection || options.recreate;
-
-  if (manifestsCollection && options.recreate) {
-    logger.info(`Recreating collection '${MANIFESTS_INDEX_NAME}'`);
-    await client.collections(MANIFESTS_INDEX_NAME).delete();
-  }
-
-  // Handle exhibitions
-  const exhibitionsPath = join(
-    cwd(),
-    "../iiif",
-    "manifests",
-    "manifest-editor",
-    "exhibitions",
-  );
-  const exhibitions = existsSync(exhibitionsPath)
-    ? (await readdir(exhibitionsPath)).map(
-        (name: string) => `manifests/${name.replace(".json", "")}`,
-      )
-    : [];
-
-  const processedDocuments = jsonDocuments.map((document: any) => {
-    if (exhibitions.includes(document.slug)) {
-      return {
-        ...document,
-        slug: document.slug.replace("manifests/", "exhibitions/"),
-        type: "Exhibition",
-      };
+  const [input, publications] = await Promise.all([
+    readCompleteIIIFIndex(IIIF_DIRECTORY),
+    readCompletePublications(cwd()),
+  ]);
+  const { records, collections: generatedCollections } = input;
+  const schema: CollectionCreateSchema = input.schema;
+  const generatedFields = indexedFields.map((field) => {
+    const generated = schema.fields?.find(({ name }) => name === field.name);
+    if (!generated || !fieldMatches(generated, field)) {
+      throw new Error(
+        `The generated search schema is missing or has an incompatible '${field.name}' field. Regenerate the IIIF search files.`,
+      );
     }
-    if (document.slug.includes("manifests/")) {
-      return {
-        ...document,
-        slug: document.slug.replace("manifests/", "objects/"),
-        type: "Object",
-      };
-    }
-    return document;
+    return generated;
   });
 
-  if (needsRecreation) {
-    schema.name = MANIFESTS_INDEX_NAME;
-    logger.info(`Creating collection '${MANIFESTS_INDEX_NAME}'`);
-    await client.collections().create(schema);
+  const parents = createCollectionParents(records, generatedCollections);
+  const { documents } = prepareManifestDocuments(records, parents, exhibitionCollections);
+  const allDocuments = [...documents, ...preparePublicationDocuments(publications, parents, records)];
+  if (!documents.length) throw new Error("The IIIF build produced no searchable documents.");
+  const expectedIds = documentIds(allDocuments);
+
+  const currentSchema = await client.collections(MANIFESTS_INDEX_NAME).retrieve().catch((error) => {
+    if (error instanceof Errors.ObjectNotFound) return undefined;
+    throw error;
+  });
+  if (currentSchema && options.createOnly) {
+    throw new Error(`Collection '${MANIFESTS_INDEX_NAME}' already exists. Choose a new name for the rebuild.`);
   }
+  // Use the physical collection throughout the run, including when invoked through an alias.
+  const collection = client.collections(currentSchema?.name ?? MANIFESTS_INDEX_NAME);
+  let staleIds: string[] = [];
+  if (!currentSchema) {
+    logger.info(`Creating collection '${MANIFESTS_INDEX_NAME}'`);
+    await client.collections().create({ ...schema, name: MANIFESTS_INDEX_NAME });
+  } else {
+    const exported = await collection.documents().export({ include_fields: "id" });
+    const indexedIds = documentIds(parseJsonLines(exported));
+    if (indexedIds.size !== currentSchema.num_documents) {
+      throw new Error("The Typesense document export differs from the collection count. Retry after other indexing finishes.");
+    }
+    staleIds = planStaleDocuments(indexedIds, expectedIds);
 
-  try {
-    await client
-      .collections(MANIFESTS_INDEX_NAME)
-      .documents()
-      .import(processedDocuments, { action: "upsert" });
-  } catch (err: any) {
-    logger.error("Import failed");
-
-    if (err.importResults) {
-      const failedDocuments = err.importResults.filter(
-        (result: any) => result.success === false,
-      );
-
-      for (const failed of failedDocuments) {
-        const doc = JSON.parse(failed.document);
-        logger.error(
-          `Failed to import ${doc.type} ${doc.slug}: ${failed.error}`,
+    const missingFields: CollectionFieldSchema[] = [];
+    for (const field of indexedFields) {
+      const currentField = currentSchema.fields?.find(({ name }) => name === field.name);
+      if (currentField && !fieldMatches(currentField, field)) {
+        throw new Error(
+          `Typesense field '${field.name}' has an incompatible schema. Rebuild into a new collection with --create-only.`,
         );
       }
+    }
+    for (const field of generatedFields) {
+      if (!currentSchema.fields?.some(({ name }) => name === field.name)) {
+        missingFields.push({ ...field, optional: true });
+      }
+    }
+    if (missingFields.length) {
+      logger.info(`Adding search fields to '${MANIFESTS_INDEX_NAME}'`);
+      await collection.update({ fields: missingFields });
+    }
+  }
 
-      if (!options.allowErrors) {
-        throw new Error("Import failed with errors");
+  let results: ImportResponse[];
+  try {
+    results = await collection.documents().import(allDocuments, {
+      action: "upsert",
+      dirty_values: "reject",
+    });
+  } catch (error) {
+    if (!(error instanceof Errors.ImportError) || !Array.isArray(error.importResults)) throw error;
+    results = error.importResults;
+  }
+  if (results.length !== allDocuments.length || results.some(({ success }) => typeof success !== "boolean")) {
+    throw new Error("Typesense did not confirm the outcome of every document import.");
+  }
+  let failures = 0;
+  for (const [index, result] of results.entries()) {
+    if (!result.success) {
+      failures++;
+      logger.error(`Failed to import ${allDocuments[index].slug}: ${result.error}`);
+    }
+  }
+  if (failures) {
+    const message = `${failures} document imports failed. Skipped stale document cleanup.`;
+    if (!options.allowErrors) throw new Error(message);
+    logger.warn(message);
+    return;
+  }
+
+  // Dot segments would be normalized by the HTTP client, so use an exact filter for those two IDs.
+  let removed = 0;
+  for (const id of staleIds) {
+    if (id === "." || id === "..") {
+      const result = await collection.documents().delete({ filter_by: `id:=\`${id}\`` });
+      removed += result.num_deleted;
+    } else {
+      try {
+        await collection.documents(encodeURIComponent(id)).delete();
+        removed++;
+      } catch (error) {
+        if (!(error instanceof Errors.ObjectNotFound)) throw error;
       }
     }
   }
-
   logger.success(
-    `Imported ${jsonDocuments.length} documents into '${MANIFESTS_INDEX_NAME}' collection`,
+    `Imported ${allDocuments.length} documents into '${MANIFESTS_INDEX_NAME}' and removed ${removed} stale documents`,
   );
-
-  // Handle publications
-  try {
-    const allPublications = await readPublications();
-
-    if (allPublications?.length) {
-      const publicationDocs = allPublications.map((publication: any) => ({
-        id: `${publication.lang}/${publication.id}`,
-        label: publication.title,
-        type: "Publication",
-        thumbnail: publication.image,
-        slug: `publications/${publication.id}`,
-        plaintext: publication.body?.raw || "",
-      }));
-
-      await client
-        .collections(MANIFESTS_INDEX_NAME)
-        .documents()
-        .import(publicationDocs, { action: "upsert" });
-
-      logger.success(
-        `Imported ${publicationDocs.length} publications into '${MANIFESTS_INDEX_NAME}' collection`,
-      );
-    }
-  } catch (error) {
-    logger.debug("No publications found or failed to import publications");
-  }
 }
 
 async function showStatus(options: { silent?: boolean }): Promise<void> {
@@ -336,10 +333,10 @@ program
 program
   .command("index-manifests")
   .description("Index manifests and publications into Typesense")
-  .option("--recreate", "Recreate the index from scratch", false)
+  .option("--create-only", "Build into a new collection and fail if the target already exists", false)
   .option(
     "--allow-errors",
-    "Continue indexing even if some documents fail",
+    "Allow partial import success and skip stale document cleanup if any document fails",
     false,
   )
   .option("--silent", "Run in CI mode with minimal output", false)

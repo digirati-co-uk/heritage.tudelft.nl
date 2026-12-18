@@ -27,16 +27,14 @@
             "sameAs": "http://vocab.getty.edu/aat/300011914"
         }
     ],
-    "creator": [
-        {
-            "@type": "Role",
-            "roleName": "maker",
-            "creator": {
-                "@type": "Person",
-                "name": "Willem Hendrik Schmidt"
-            }
+    "creator": {
+        "@type": "Role",
+        "roleName": "maker",
+        "creator": {
+            "@type": "Person",
+            "name": "Willem Hendrik Schmidt"
         }
-    ],
+    },
     "about": {
         "@type": "Person",
         "name": "Antoine Lipkens"
@@ -56,24 +54,7 @@
         "unitCode": "MMT",
         "value": 30
     },
-    "citation": [
-        "Tutein Nolthenius, A., 'Antoine Lipkens' in: \"Tijdschrift voor Kadaster en Landmeetkunde\", 1 januari 1950, pp. 84-91."
-    ],
     "image": [
-        {
-            "@type": "ImageObject",
-            "contentUrl": {
-                "@context": "http://iiif.io/api/presentation/3/context.json",
-                "@id": "https://dlc.services/iiif-img/7/18/a5172ded-cd01-436b-903a-c50bccd7b5c6",
-                "@type": "Image"
-            },
-            "thumbnailUrl": "https://dlc.services/thumbs/7/18/a5172ded-cd01-436b-903a-c50bccd7b5c6/full/full/0/default.jpg",
-            "encodingFormat": "https://iiif.io/api/image/3.0/",
-            "caption": "2006.0031.CVB.jpg",
-            "width": 1600,
-            "height": 1200,
-            "position": 1820
-        },
         {
             "@type": "ImageObject",
             "contentUrl": {
@@ -86,7 +67,27 @@
             "caption": "2006.0031.CVB.jpg",
             "width": 1600,
             "height": 1200,
+            "position": 1820
+        },
+        {
+            "@type": "ImageObject",
+            "contentUrl": {
+                "@context": "http://iiif.io/api/presentation/3/context.json",
+                "@id": "https://dlc.services/iiif-img/7/18/a5172ded-cd01-436b-903a-c50bccd7b5c6",
+                "@type": "Image"
+            },
+            "thumbnailUrl": "https://dlc.services/thumbs/7/18/a5172ded-cd01-436b-903a-c50bccd7b5c6/full/full/0/default.jpg",
+            "encodingFormat": "https://iiif.io/api/image/3.0/",
+            "caption": "2006.0031.CVB.jpg",
+            "width": 1600,
+            "height": 1200,
             "position": 11646
+        }
+    ],
+    "isPartOf": [
+        {
+            "@id": "https://tu-delft-heritage.github.io/collective-access-data/iiif/collections/7b35ae59-1507-447a-a9ac-4641a7bf24b1.json",
+            "@type": "Collection"
         }
     ]
 }

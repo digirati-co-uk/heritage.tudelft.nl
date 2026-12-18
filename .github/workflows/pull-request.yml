@@ -2,7 +2,11 @@ name: Build and Deploy Static Site Preview
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: delft-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -24,28 +28,17 @@ jobs:
           node-version: 24
           cache: "pnpm"
 
-      - name: Build HSS
-        working-directory: packages/headless-static-site
-        run: pnpm run build
+      - name: Test IIIF scripts and fixture build
+        run: pnpm --filter @repo/iiif test
 
-      - name: Check for HSS changes
-        id: hss_changes
-        uses: dorny/paths-filter@v4
-        with:
-          filters: |
-            hss:
-              - 'packages/headless-static-site/**'
-
-      - name: Preview HSS
-        if: steps.hss_changes.outputs.hss == 'true'
-        working-directory: packages/headless-static-site
-        run: pnpm dlx pkg-pr-new publish
+      - name: Test search indexing helpers
+        run: node --test apps/static-site/tests/search-indexing.test.mjs
 
       - name: Cache .iiif/cache
         uses: actions/cache@v6
         with:
           path: apps/iiif/.iiif/cache
-          key: ${{ runner.os }}-iiif-cache-${{ hashFiles('apps/iiif/.iiifrc.yml') }}
+          key: ${{ runner.os }}-iiif-cache-${{ hashFiles('pnpm-lock.yaml', 'apps/iiif/.iiifrc-base.yml', 'apps/iiif/iiif.config.js', 'apps/iiif/scripts/**', 'apps/iiif/helpers/**') }}
           restore-keys: |
             ${{ runner.os }}-iiif-cache-
 
@@ -101,7 +94,7 @@ jobs:
           NEXT_PUBLIC_TYPESENSE_HOST: 63flhve71t2un5xgp.a1.typesense.net
           NEXT_PUBLIC_TYPESENSE_PORT: 443
           NEXT_PUBLIC_TYPESENSE_PROTOCOL: https
-          NEXT_PUBLIC_TYPESENSE_COLLECTION_NAME: preview-manifests
+          NEXT_PUBLIC_TYPESENSE_COLLECTION_NAME: ${{ vars.TYPESENSE_PRODUCTION_COLLECTION || 'production-manifests' }}
 
       # This is the actual IIIF build.
       - name: IIIF Netlify deploy (preview)
@@ -120,6 +113,35 @@ jobs:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_IIIF_SITE_ID }}
           IIIF_PREVIEW_URL: https://deploy-preview-${{ github.event.number }}--delft-iiif.netlify.app
+
+      - name: Generate publications for opt-in preview search
+        id: preview_publications
+        if: >-
+          steps.netlify_iiif.outcome == 'success' &&
+          contains(github.event.pull_request.labels.*.name, 'index-preview') &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        run: pnpm --filter static-site build:content
+        env:
+          NEXT_PUBLIC_IIIF_URL: https://deploy-preview-${{ github.event.number }}--delft-iiif.netlify.app
+
+      - name: Build opt-in preview search index
+        id: preview_search
+        if: steps.preview_publications.outcome == 'success'
+        continue-on-error: true
+        working-directory: apps/static-site
+        run: |
+          node search-cli.ts index-manifests
+          curl --fail --silent --show-error --max-time 30 --output /dev/null \
+            -H "X-TYPESENSE-API-KEY: $PREVIEW_SEARCH_KEY" \
+            "https://$TYPESENSE_HOST/collections/$TYPESENSE_COLLECTION_NAME/documents/search?q=*&query_by=label&per_page=1"
+        env:
+          TYPESENSE_API_KEY: ${{ secrets.TYPESENSE_ADMIN_API_KEY }}
+          TYPESENSE_HOST: 63flhve71t2un5xgp.a1.typesense.net
+          TYPESENSE_PORT: 443
+          TYPESENSE_PROTOCOL: https
+          TYPESENSE_COLLECTION_NAME: preview-manifests-${{ github.event.number }}
+          PREVIEW_SEARCH_KEY: ${{ vars.TYPESENSE_PREVIEW_SEARCH_KEY || '8EOitKCMTbxUKPZNqUEoQS9M2RGvpkZS' }}
 
       - name: "Cleanup Netlify folder"
         run: |
@@ -144,23 +166,11 @@ jobs:
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
           # This is a search-only API key (public)
           NEXT_PUBLIC_IIIF_URL: https://deploy-preview-${{ github.event.number }}--delft-iiif.netlify.app
-          NEXT_PUBLIC_TYPESENSE_API_KEY: 8EOitKCMTbxUKPZNqUEoQS9M2RGvpkZS
+          NEXT_PUBLIC_TYPESENSE_API_KEY: ${{ steps.preview_search.outcome == 'success' && vars.TYPESENSE_PREVIEW_SEARCH_KEY || '8EOitKCMTbxUKPZNqUEoQS9M2RGvpkZS' }}
           NEXT_PUBLIC_TYPESENSE_HOST: 63flhve71t2un5xgp.a1.typesense.net
           NEXT_PUBLIC_TYPESENSE_PORT: 443
           NEXT_PUBLIC_TYPESENSE_PROTOCOL: https
-          NEXT_PUBLIC_TYPESENSE_COLLECTION_NAME: preview-manifests
-
-      - name: Build IIIF Search
-        if: (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'deploy-preview'))
-        working-directory: apps/static-site
-        run: |
-          node search-cli.ts index-manifests --recreate
-        env:
-          TYPESENSE_API_KEY: ${{ secrets.TYPESENSE_ADMIN_API_KEY }}
-          TYPESENSE_HOST: 63flhve71t2un5xgp.a1.typesense.net
-          TYPESENSE_PORT: 443
-          TYPESENSE_PROTOCOL: https
-          TYPESENSE_COLLECTION_NAME: preview-manifests
+          NEXT_PUBLIC_TYPESENSE_COLLECTION_NAME: ${{ steps.preview_search.outcome == 'success' && format('preview-manifests-{0}', github.event.number) || vars.TYPESENSE_PRODUCTION_COLLECTION || 'production-manifests' }}
 
       - name: Find Comment
         uses: peter-evans/find-comment@v4

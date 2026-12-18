@@ -14,15 +14,15 @@ type GetBasicMetadataProps = {
   title?: string;
   description?: string;
   image?: {
-    url: string;
-    width: number;
-    height: number;
+    url?: string;
+    width?: number;
+    height?: number;
   };
   path: string;
 
-
-  // Additional props.
-  titleParts: (string | null | undefined)[];
+  // Legacy caller inputs. Metadata uses title and the home page's site name.
+  siteName?: string;
+  titleParts?: (string | null | undefined)[];
 };
 
 export function metaFromMdx({ locale, pageName, path }: {
@@ -46,13 +46,17 @@ function mapImage(image: { image?: string, imageHeight?: number, imageWidth?: nu
   if (!image.image) return undefined;
   return {
     url: image.image,
-    width: image.imageWidth as number,
-    height: image.imageHeight as number,
+    width: image.imageWidth,
+    height: image.imageHeight,
   };
 }
 
 export function getBasicMetadata(params: GetBasicMetadataProps): Metadata {
   const defaultPage = getDefaultMetaMdx({ params: { locale: params.locale } });
+  const { image } = params;
+  const openGraphImage = image
+    ? mapImage({ image: image.url, imageWidth: image.width, imageHeight: image.height })
+    : mapImage(defaultPage);
 
   return {
     metadataBase: new URL(baseURL),
@@ -61,9 +65,7 @@ export function getBasicMetadata(params: GetBasicMetadataProps): Metadata {
     openGraph: {
       title: params.title,
       description: params.description,
-      images: params.image ? [params.image] : [
-        { url: defaultPage.image as string, width: defaultPage.imageWidth, height: defaultPage.imageHeight }
-      ],
+      images: openGraphImage ? [openGraphImage] : [],
       locale: params.locale,
       siteName: defaultPage.title,
       type: "website",

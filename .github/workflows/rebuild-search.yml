@@ -1,0 +1,40 @@
+name: Build replacement search index
+
+on:
+  workflow_dispatch:
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --strict-peer-dependencies
+
+      - name: Build IIIF search artifacts
+        run: pnpm --filter @repo/iiif build
+        env:
+          IIIF_PREVIEW_URL: https://heritage.tudelft.nl/iiif
+
+      - name: Generate publications
+        run: pnpm --filter static-site build:content
+
+      - name: Build replacement collection
+        working-directory: apps/static-site
+        run: |
+          node search-cli.ts index-manifests --create-only
+          echo "Replacement collection: \`$TYPESENSE_COLLECTION_NAME\`" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          TYPESENSE_API_KEY: ${{ secrets.TYPESENSE_ADMIN_API_KEY }}
+          TYPESENSE_HOST: 63flhve71t2un5xgp.a1.typesense.net
+          TYPESENSE_PORT: 443
+          TYPESENSE_PROTOCOL: https
+          TYPESENSE_COLLECTION_NAME: production-manifests-rebuild-${{ github.run_id }}-${{ github.run_attempt }}

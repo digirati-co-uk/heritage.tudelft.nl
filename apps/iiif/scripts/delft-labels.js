@@ -1,58 +1,49 @@
-import { enrich } from "iiif-hss";
-import { getValue } from "@iiif/helpers";
+import { linker } from "iiif-hss";
 
-enrich(
+const englishTitles = new Map([
+  ["collections/centrale-erfgoedcollectie", "Central Heritage Collection"],
+  ["collections/facultaire-collecties", "Faculty Collections"],
+]);
+
+function hasText(label) {
+  return Object.values(label || {}).some((values) =>
+    values.some((value) => value.trim()),
+  );
+}
+
+linker(
   {
     id: "delft-labels",
     name: "Delft labels",
-    types: ["Manifest"],
-    invalidate: async () => {
-      return true;
-    },
+    types: ["Manifest", "Collection"],
+    // A sidecar change can reload the Vault even when the manifest file is unchanged.
+    invalidate: (resource, api) => englishTitles.has(resource.slug) || !hasText(api.resource.label),
   },
   async (resource, api) => {
-    let didChange = false;
-    let changedLabel = null;
-    let textLabel = "";
-    api.builder.editManifest(resource.id, (manifest) => {
-      // const label = manifest.entity.label || {};
-      // if (label.en[0] === "") {
-      //   const { en, ...restOfLabel } = label;
-      //   manifest.setLabel(restOfLabel);
-      // }
-
-      const keys = Object.keys(manifest.entity.label || {});
-      if (keys.length === 0) {
-        const metadata = manifest.entity.metadata || [];
-        for (const m of metadata) {
-          const nl = (m.label.nl || [])[0];
-          const en = (m.label.en || [])[0];
-          const none = (m.label.none || [])[0];
-
-          if (nl === "Titel" || en === "Title" || none === "Title" || none === "Titel") {
-            const asText = getValue(m.value);
-            if (asText) {
-              textLabel = asText;
-              manifest.setLabel(m.value);
-              changedLabel = m.value;
-              didChange = true;
-              return;
-            }
-          }
-        }
-      }
-    });
-
-    if (!didChange) {
-      return { didChange };
+    if (resource.type === "Collection") {
+      const title = englishTitles.get(resource.slug);
+      if (!title || hasText({ en: api.resource.label?.en || [] })) return { didChange: false };
+      api.builder.vault.modifyEntityField(api.resource, "label", { ...api.resource.label, en: [title] });
+      return { didChange: true };
+    }
+    if (hasText(api.resource.label)) {
+      return { didChange: false };
     }
 
-    return {
-      didChange,
-      meta: { label: textLabel, intlLabel: changedLabel },
-      search: {
-        record: { label: textLabel, full_label: changedLabel },
-      },
-    };
-  }
+    const title = api.resource.metadata?.find(
+      ({ label, value }) =>
+        (label?.nl?.[0] === "Titel" ||
+          label?.en?.[0] === "Title" ||
+          ["Title", "Titel"].includes(label?.none?.[0])) &&
+        hasText(value),
+    );
+    if (!title) {
+      return { didChange: false };
+    }
+
+    api.builder.editManifest(resource.id, (manifest) => {
+      manifest.setLabel(title.value);
+    });
+    return { didChange: true };
+  },
 );

@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/:locale/collections/museumcollectie",
+        destination: "/:locale/collections",
+        permanent: true,
+      },
+      {
         source: "/:locale/manifests/:manifest",
         destination: "/:locale/objects/:manifest",
         permanent: true,

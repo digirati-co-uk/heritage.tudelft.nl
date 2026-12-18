@@ -1,0 +1,82 @@
+{
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    "@id": "https://heritage.tudelft.nl/iiif/manifests/2f90e207-3e0a-4017-b703-72caee2ce3ee/schema.json",
+    "name": "Plaquette van Rector Magnificus J. Kraus door A.W.M. Odé",
+    "description": "Plaquette gemaakt door Arend Willem Maurits (Arend) Odé (1865-1955) van de eerste rector magnificus van de Technische Hogeschool: Jakob Kraus (1861-1951). Met messing letters ingelegde tekst: 'Aan J. Kraus , van oud collega's'.",
+    "identifier": "2009.0660.CVB",
+    "temporalCoverage": "1907",
+    "exampleOfWork": {
+        "@type": "CreativeWork",
+        "name": "plaquette"
+    },
+    "material": [
+        {
+            "@type": "Product",
+            "name": "brons",
+            "sameAs": "http://vocab.getty.edu/aat/300010957"
+        },
+        {
+            "@type": "Product",
+            "name": "hout",
+            "sameAs": "http://vocab.getty.edu/aat/300011914"
+        }
+    ],
+    "creator": {
+        "@type": "Role",
+        "roleName": "ontwerper",
+        "creator": {
+            "@type": "Person",
+            "name": "Arend Willem Maurits Odé"
+        }
+    },
+    "about": {
+        "@type": "Person",
+        "name": "Jakob Kraus"
+    },
+    "height": {
+        "@type": "QuantitativeValue"
+    },
+    "width": {
+        "@type": "QuantitativeValue"
+    },
+    "depth": {
+        "@type": "QuantitativeValue"
+    },
+    "image": [
+        {
+            "@type": "ImageObject",
+            "contentUrl": {
+                "@context": "http://iiif.io/api/presentation/3/context.json",
+                "@id": "https://dlc.services/iiif-img/7/18/ca2555aa-a1e7-47dc-aacd-496a5d3adf3b",
+                "@type": "Image"
+            },
+            "thumbnailUrl": "https://dlc.services/thumbs/7/18/ca2555aa-a1e7-47dc-aacd-496a5d3adf3b/full/full/0/default.jpg",
+            "encodingFormat": "https://iiif.io/api/image/3.0/",
+            "caption": "2009.0660.CVB.a.JPG",
+            "width": 1600,
+            "height": 1200,
+            "position": 1844
+        },
+        {
+            "@type": "ImageObject",
+            "contentUrl": {
+                "@context": "http://iiif.io/api/presentation/3/context.json",
+                "@id": "https://dlc.services/iiif-img/7/18/9baf4d84-632b-45b6-ba1d-83e6b6493d15",
+                "@type": "Image"
+            },
+            "thumbnailUrl": "https://dlc.services/thumbs/7/18/9baf4d84-632b-45b6-ba1d-83e6b6493d15/full/full/0/default.jpg",
+            "encodingFormat": "https://iiif.io/api/image/3.0/",
+            "caption": "2009.0660.CVB.jpg",
+            "width": 1600,
+            "height": 1200,
+            "position": 1845
+        }
+    ],
+    "isPartOf": [
+        {
+            "@id": "https://tu-delft-heritage.github.io/collective-access-data/iiif/collections/7b35ae59-1507-447a-a9ac-4641a7bf24b1.json",
+            "@type": "Collection"
+        }
+    ]
+}
