@@ -1,0 +1,15 @@
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1342,9 +1342,6 @@
+ 	}
+ 	async function writeRouteTypes() {
+-		await generateRouteTypes({
+-			root,
+-			appDir: hasAppDir ? appDir : null,
+-			pageExtensions: nextConfig.pageExtensions
+-		});
++		// Delft keeps Next.js installed and uses its route validator for both servers.
++		// vinext's declarations at the same path lack the exports expected by that validator.
+ 	}
+ 	const autoRsc = options.rsc !== false;

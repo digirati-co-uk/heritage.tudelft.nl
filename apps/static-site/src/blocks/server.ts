@@ -4,7 +4,7 @@ import { createFileSystemLoader } from "@page-blocks/file-system";
 import { createScreenshotGenerator } from "@page-blocks/screenshots";
 
 export const generateScreenshots = createScreenshotGenerator({
-  host: "http://localhost:3000",
+  host: process.env.PAGE_BLOCKS_ORIGIN ?? "http://localhost:3000",
   target: join(cwd(), "public/blocks"),
   archivePath: "en/block-archive",
 }) as any;

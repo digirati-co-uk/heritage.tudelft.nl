@@ -62,6 +62,29 @@ Source code for the special collections and academic heritage website of Delft U
 
     Your site is now running at `http://localhost:3000`!
 
+### Optional Vite development server
+
+Use Node 24 and run `pnpm install` after switching branches. If the IIIF service
+isn't already running on port 7111, start it in a separate terminal with
+`pnpm --filter @repo/iiif dev`. Then run this from the repository root.
+
+```sh
+pnpm dev:vite
+```
+
+Open [the local site](http://127.0.0.1:5173/en). This starts only the site.
+It uses the same IIIF and Typesense settings as Next.js. To test a different
+dataset, set `NEXT_PUBLIC_IIIF_URL` and `NEXT_PUBLIC_TYPESENSE_COLLECTION_NAME`
+before starting the server.
+
+Vite runs the app through vinext and regenerates Contentlayer data on startup
+and after content edits. Stop the Next.js dev server before switching because
+both write to the same Contentlayer directory. The vinext patch keeps Next.js
+in charge of generating route types so its validator still works after switching.
+
+`pnpm dev` still runs Next.js with IIIF. Validate the production site with
+`pnpm --filter static-site build`, which uses Next.js.
+
 ## Collections and covers
 
 Edit the ordered `&featuredCollections` list in `apps/iiif/.iiifrc-base.yml`.
