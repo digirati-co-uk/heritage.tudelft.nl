@@ -10,10 +10,10 @@ import { useMediaQuery } from "usehooks-ts";
 import { useCollectionTree } from "./CollectionFacet";
 import { FilterSheet } from "./FilterSheet";
 import { SearchFilters } from "./SearchFilters";
-import type { SearchScopeValue } from "./SearchProvider";
 import { SearchResults } from "./SearchResults";
 import { SearchSelection } from "./SearchSelection";
 import { SearchWrapper } from "./SearchWrapper";
+import type { SearchScopeValue } from "./searchContext";
 import { fullSearchHref, scopeFilter } from "./searchState";
 
 type PortablePanelProps = {

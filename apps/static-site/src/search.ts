@@ -85,7 +85,12 @@ export async function createTypesense({ randomizeEmpty = true } = {}) {
     throw error;
   });
   const { facets, fields } = await schemaPromise;
-  const client = new TypesenseInstantSearchAdapter({
+  // The adapter ships CommonJS. Vite can expose its constructor one default export deeper than Next.
+  const Adapter =
+    "default" in TypesenseInstantSearchAdapter
+      ? (TypesenseInstantSearchAdapter.default as typeof TypesenseInstantSearchAdapter)
+      : TypesenseInstantSearchAdapter;
+  const client = new Adapter({
     server: { ...typesenseServerConfig },
     additionalSearchParameters: {
       query_by: ["label", "summary", "type", "plaintext", "collections", ...facets].join(","),

@@ -2,38 +2,9 @@
 
 import { Link, usePathname } from "@/i18n/navigation";
 import type { Collection } from "@iiif/presentation-3";
-import {
-  type ReactNode,
-  type RefObject,
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { PortableSearch, type PortableSearchHandle } from "./PortableSearch";
-
-/** What a search opened from the current page starts within. Visitors can remove it like any other filter. */
-export type SearchScopeValue = {
-  /** Slug of an indexed collection, such as `collections/mgm`. */
-  collection?: string;
-  pageType?: "Publication" | "Exhibition";
-};
-
-type FullSearch = {
-  focus?: () => void;
-  pending: boolean;
-};
-
-type SearchContextValue = {
-  /** Opens the portable search, or focuses the search field of the full search page. */
-  open: (opener?: HTMLElement | null) => void;
-  setScope: (scope?: SearchScopeValue) => void;
-  fullSearch: RefObject<FullSearch>;
-};
-
-const SearchContext = createContext<SearchContextValue | null>(null);
+import { type FullSearch, SearchContext, type SearchScopeValue } from "./searchContext";
 
 function useSearch() {
   const search = useContext(SearchContext);

@@ -9,7 +9,7 @@ test("Diamond opens from the exhibition contents and closes without the tap reac
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 840 }, hasTouch: true, isMobile: true });
     page.setDefaultTimeout(15000);
-    await page.goto(`${origin}/en/exhibitions/mgm-minerals-and-health`, { waitUntil: "load" });
+    await page.goto(`${origin}/en/exhibitions/mgm-minerals-and-health`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Show table of contents" }).last().tap();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("link", { name: "Diamond" }).tap();

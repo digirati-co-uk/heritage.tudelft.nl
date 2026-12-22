@@ -19,7 +19,7 @@ import {
 import { FocusScope, useModalOverlay } from "react-aria";
 import { flushSync } from "react-dom";
 import { SearchIcon, SearchInput, SearchLoading, SearchUnavailable, searchButton } from "./SearchControls";
-import type { SearchScopeValue } from "./SearchProvider";
+import type { SearchScopeValue } from "./searchContext";
 
 export type PortableSearchHandle = { open: (opener?: HTMLElement | null) => void };
 
