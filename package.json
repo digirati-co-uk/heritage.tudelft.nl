@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "build": "turbo build --filter=\"./*/*/\"",
-    "dev": "turbo dev --filter=\"./*/*/\"",
+    "dev": "turbo dev --filter=static-site --filter=@repo/iiif",
+    "dev:docs": "pnpm --filter docs dev",
     "lint": "turbo lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\""
   },

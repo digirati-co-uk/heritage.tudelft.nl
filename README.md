@@ -52,7 +52,7 @@ Source code for the special collections and academic heritage website of Delft U
     pnpm --filter @repo/iiif verify
     ```
 
-    To start the development server run:
+    Run the static site and its IIIF data service together. Start the optional documentation site separately with `pnpm dev:docs` on port 3001.
 
     ```sh
     pnpm dev
