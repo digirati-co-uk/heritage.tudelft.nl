@@ -39,7 +39,11 @@ export function SearchResults({
   return (
     <>
       {loading && status !== "error" && <div aria-hidden="true" className="search-progress" />}
-      <output ref={message} tabIndex={-1} className="block px-3 py-2 focus:outline-2 focus:-outline-offset-2 sm:px-5">
+      <output
+        ref={message}
+        tabIndex={-1}
+        className={`block px-3 py-2 focus:outline-2 focus:-outline-offset-2 ${compact ? "" : "sm:px-5"}`}
+      >
         {status !== "error" &&
           (searching
             ? t("Searching collections")

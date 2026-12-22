@@ -3,9 +3,10 @@ import "../globals.css";
 import { SlotContext } from "@/blocks/slot-context";
 import { GlobalFooter } from "@/components/GlobalFooter";
 import { GlobalHeader } from "@/components/GlobalHeader";
-import { SearchShortcut } from "@/components/search/SearchShortcut";
+import { SearchProvider } from "@/components/search/SearchProvider";
 import { getBasicMetadata, getMdx } from "@/helpers/metadata";
 import { routing } from "@/i18n/routing";
+import { loadSearchCollections } from "@/iiif";
 import type { Metadata } from "next";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
@@ -118,6 +119,7 @@ export default async function RootLayout({
   }
 
   setRequestLocale(locale);
+  const collections = await loadSearchCollections();
 
   return (
     <html lang={locale}>
@@ -125,10 +127,10 @@ export default async function RootLayout({
         <Provider>
           <NextIntlClientProvider locale={locale}>
             <SlotContext name="locale" value={locale}>
-              <GlobalHeader />
-              <SearchShortcut>
+              <SearchProvider collections={collections}>
+                <GlobalHeader />
                 <main className="flex w-full flex-col items-center">{children}</main>
-              </SearchShortcut>
+              </SearchProvider>
               {process.env.NODE_ENV !== "production" ? (
                 <>
                   <BlockEditor showToggle rsc />

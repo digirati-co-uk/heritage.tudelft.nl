@@ -19,11 +19,6 @@ body {
   scroll-behavior: smooth;
 }
 
-/* Leave enough scroll space to bring the last footer links above the docked search. */
-main:has([data-portable-search]) ~ footer {
-  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
-}
-
 .cut-corners {
   -webkit-clip-path: polygon(
     1rem 0,
@@ -446,47 +441,49 @@ body.dev .delft-toc-contents {
 }
 
 /*
- * Portable search panel (see PortableSearch).
- * It is revealed from the search bar, upwards when it sits above the bar and downwards when below, and folds back
- * into the bar when closed. `display` transitions discretely so the exit can play before the panel is removed;
- * `@starting-style` gives the entry its first frame, so a quick close and reopen reverses smoothly mid-way.
- * The height follows `--portable-panel-height`: a short loading strip that grows once the first results arrive.
+ * Portable search (see PortableSearch). On larger screens the results unfold from the toolbar at the top, which is in
+ * place from the first frame; on phones the search covers the page and simply fades in. It opens at its full size, so
+ * arriving results never move anything. `display` transitions discretely so the exit can play before the dialog is
+ * removed; `@starting-style` gives the entry its first frame, so a quick close and reopen reverses mid-way.
  */
 [data-search-panel] {
-  clip-path: inset(-2rem -2rem 0 -2rem);
-  transition-property: opacity, clip-path, height, display;
-  transition-duration: 220ms, 320ms, 460ms, 320ms;
-  transition-timing-function: ease-out, cubic-bezier(0.32, 0.72, 0, 1), cubic-bezier(0.32, 0.72, 0, 1), linear;
+  transition-property: opacity, clip-path, display;
+  transition-duration: 160ms, 320ms, 320ms;
+  transition-timing-function: ease-out, cubic-bezier(0.32, 0.72, 0, 1), linear;
   transition-behavior: allow-discrete;
-}
-
-[data-search-panel][data-below] {
-  clip-path: inset(0 -2rem -2rem -2rem);
 }
 
 [data-search-panel]:not([data-open]) {
   opacity: 0;
-  clip-path: inset(100% -2rem 0 -2rem);
   pointer-events: none;
-}
-
-[data-search-panel][data-below]:not([data-open]) {
-  clip-path: inset(0 -2rem 100% -2rem);
+  transition-duration: 200ms;
 }
 
 @starting-style {
   [data-search-panel][data-open] {
     opacity: 0;
-    clip-path: inset(100% -2rem 0 -2rem);
-  }
-
-  [data-search-panel][data-open][data-below] {
-    clip-path: inset(0 -2rem 100% -2rem);
   }
 }
 
-/* Once the first results are in, they rise into the grown panel. */
-[data-search-panel][data-revealed] [data-search-hits] {
+@media (min-width: 768px) {
+  [data-search-panel] {
+    /* The negative insets leave room for the shadow. */
+    clip-path: inset(-2rem -2rem -2rem -2rem);
+  }
+
+  [data-search-panel]:not([data-open]) {
+    clip-path: inset(-2rem -2rem calc(100% - 3rem) -2rem);
+  }
+
+  @starting-style {
+    [data-search-panel][data-open] {
+      clip-path: inset(-2rem -2rem calc(100% - 3rem) -2rem);
+    }
+  }
+}
+
+/* The first results rise into place. */
+[data-search-panel] [data-search-hits] {
   animation: search-rise 360ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 
@@ -530,19 +527,12 @@ body.dev .delft-toc-contents {
   }
 }
 
-/* On phones the panel fills the screen; closing returns straight to the page rather than leaving it in the flow. */
-@media (max-width: 767px) {
-  [data-search-panel]:not([data-open]) {
-    transition: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   [data-search-panel] {
     transition: none;
   }
 
-  [data-search-panel][data-revealed] [data-search-hits] {
+  [data-search-panel] [data-search-hits] {
     animation: none;
   }
 

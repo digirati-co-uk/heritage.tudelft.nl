@@ -13,9 +13,12 @@ import { connectScope, scopeFromFilter } from "./searchState";
 export function SearchSelection({
   fields,
   tree,
+  onBeforeRemove,
 }: {
   fields: SearchFields;
   tree: ReturnType<typeof useCollectionTree>;
+  /** Called while the clicked button is still there, to move focus somewhere that stays. */
+  onBeforeRemove?: () => void;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -91,7 +94,10 @@ export function SearchSelection({
         <li key={key} className="max-w-full">
           <button
             type="button"
-            onClick={remove}
+            onClick={() => {
+              onBeforeRemove?.();
+              remove();
+            }}
             aria-label={t("Remove collection", { title })}
             className="flex min-h-10 max-w-full items-center gap-1.5 rounded bg-gray-200 px-2.5 text-start text-sm font-medium text-black hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{ backgroundColor: color }}
@@ -106,7 +112,10 @@ export function SearchSelection({
           <button
             type="button"
             className="min-h-10 px-2 text-sm underline underline-offset-4"
-            onClick={() => setIndexUiState({ query: indexUiState.query })}
+            onClick={() => {
+              onBeforeRemove?.();
+              setIndexUiState({ query: indexUiState.query });
+            }}
           >
             {t("Clear filters")}
           </button>

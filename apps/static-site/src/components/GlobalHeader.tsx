@@ -6,6 +6,7 @@ import type { Collection } from "@iiif/presentation-3";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FeaturedNavigation } from "./FeaturedNavigation";
 import { MobileMenu } from "./atoms/MobileMenu";
+import { SearchTrigger } from "./search/SearchProvider";
 
 // Shared by the desktop bar and the mobile menu, where each item becomes a full-width row.
 const navItem = "max-lg:basis-full max-lg:border-b max-lg:border-white/15";
@@ -46,9 +47,9 @@ export async function GlobalHeader() {
         </Link>
       </li>
       <li className={navItem}>
-        <Link className="group uppercase max-lg:flex max-lg:min-h-14 max-lg:items-center max-lg:gap-3" href="/search">
+        <SearchTrigger className="group block uppercase max-lg:flex max-lg:min-h-14 max-lg:w-full max-lg:items-center max-lg:gap-3">
           <span className="sr-only max-lg:not-sr-only">{t("Search")}</span>
-          <div className="transition-background duration-400 flex h-10 w-10 items-center justify-center rounded-full border border-transparent text-white hover:border-white hover:bg-white hover:bg-opacity-20 max-lg:order-first max-lg:-ms-2.5">
+          <span className="transition-background duration-400 flex h-10 w-10 items-center justify-center rounded-full border border-transparent text-white hover:border-white hover:bg-white hover:bg-opacity-20 max-lg:order-first max-lg:-ms-2.5">
             <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={24} height={24}>
               <path d="M0 0h24v24H0V0z" fill="none" />
               <path
@@ -56,8 +57,8 @@ export async function GlobalHeader() {
                 fill="currentColor"
               />
             </svg>
-          </div>
-        </Link>
+          </span>
+        </SearchTrigger>
       </li>
       <li className="max-lg:pt-6">
         <LanguageSwitcher />
@@ -93,8 +94,9 @@ export async function GlobalHeader() {
         </div>
         <ul className="ml-auto lg:flex hidden items-center text-xs md:gap-2 md:text-base lg:gap-5">{menu}</ul>
         <div className="justify-self-end sm:ml-auto lg:hidden">
-          <Link className="uppercase" aria-label={t("Search")} href="/search">
-            <div className="transition-background duration-400 flex h-10 w-10 items-center justify-center rounded-full text-white hover:bg-white hover:bg-opacity-20">
+          <SearchTrigger className="block">
+            <span className="sr-only">{t("Search")}</span>
+            <span className="transition-background duration-400 flex h-11 w-11 items-center justify-center rounded-full text-white hover:bg-white hover:bg-opacity-20">
               <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={24} height={24}>
                 <path d="M0 0h24v24H0V0z" fill="none" />
                 <path
@@ -102,8 +104,8 @@ export async function GlobalHeader() {
                   fill="currentColor"
                 />
               </svg>
-            </div>
-          </Link>
+            </span>
+          </SearchTrigger>
         </div>
       </div>
     </div>

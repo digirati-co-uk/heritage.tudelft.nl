@@ -24,7 +24,7 @@ export type CollectionNode = {
   children: CollectionNode[];
 };
 
-export function useCollectionTree(featured: Collection | null, collection?: Collection, slug?: string) {
+export function useCollectionTree(featured: Collection | null) {
   return useMemo(() => {
     const bySlug = new Map<string, CollectionNode>();
 
@@ -33,7 +33,7 @@ export function useCollectionTree(featured: Collection | null, collection?: Coll
       color?: string,
       ancestors: string[] = [],
     ): CollectionNode[] {
-      const key = resource === collection && slug ? slug : resource["hss:slug"];
+      const key = resource["hss:slug"];
       if (!key || ancestors.includes(key)) return [];
       const background = resource.background || color || "#f3ce49";
       const nested = resource.items as Collection["items"] | undefined;
@@ -51,9 +51,8 @@ export function useCollectionTree(featured: Collection | null, collection?: Coll
     }
 
     const roots = (featured?.items ?? []).flatMap((item) => visit(item));
-    if (collection && !bySlug.has(slug ?? collection["hss:slug"])) roots.push(...visit(collection));
     return { roots, bySlug, graph: collectionGraph(roots) };
-  }, [featured, collection, slug]);
+  }, [featured]);
 }
 
 type FacetItem = ReturnType<typeof useRefinementList>["items"][number];

@@ -1,5 +1,6 @@
 import { Slot } from "@/blocks/slot";
 import { Page } from "@/components/Page";
+import { SearchScope } from "@/components/search/SearchProvider";
 import { getBasicMetadata, getDefaultMetaMdx, getMdx, makeTitle } from "@/helpers/metadata";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
@@ -41,10 +42,13 @@ export default async function ExhibitionsPage({
   setRequestLocale(locale);
 
   return (
-    <Page>
-      <Slot name="main-exhibitions" context={{ locale: locale }} />
-      {/* Turn off default listing here. */}
-      {/* <ExhibitionListing content={{ exhibition: t("Exhibition") }} exhibitions={exhibitions.items as any} /> */}
-    </Page>
+    <>
+      <SearchScope pageType="Exhibition" />
+      <Page>
+        <Slot name="main-exhibitions" context={{ locale: locale }} />
+        {/* Turn off default listing here. */}
+        {/* <ExhibitionListing content={{ exhibition: t("Exhibition") }} exhibitions={exhibitions.items as any} /> */}
+      </Page>
+    </>
   );
 }

@@ -1,12 +1,13 @@
 import { Page } from "@/components/Page";
 import { ServerCollectionSplashImage, getCollectionCover } from "@/components/iiif/CollectionSplashImage.server";
 import { CollectionPage2 } from "@/components/pages/CollectionPage2";
-import { PortableSearch } from "@/components/search/PortableSearch";
+import { SearchAction } from "@/components/search/SearchAction";
+import { SearchScope } from "@/components/search/SearchProvider";
 import { baseURL, getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
-import { loadCollection, loadSearchCollections } from "@/iiif";
+import { loadCollection } from "@/iiif";
 import { getFixedSizesFromService, getValue } from "@iiif/helpers";
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 export async function generateMetadata({
@@ -70,25 +71,36 @@ export default async function Collection({
   const { collection, locale } = await params;
   setRequestLocale(locale);
   const slug = `collections/${collection}`;
-  const [{ collection: collectionData }, featured] = await Promise.all([loadCollection(slug), loadSearchCollections()]);
+  const [{ collection: collectionData }, t] = await Promise.all([loadCollection(slug), getTranslations()]);
 
   if (!collectionData) notFound();
 
   const colour = collectionData.background || (collectionData.partOf || []).find((c) => c.background)?.background;
 
   const hasCover = !!getCollectionCover(slug);
+  // An empty collection would narrow the search to its own record, and illustrations are left out of the index.
+  const searchable = Boolean(collectionData.items?.length) && slug !== "collections/illustrations";
+  const searchLabel = searchable ? t("Search this collection") : undefined;
   return (
     <>
+      {searchable && <SearchScope collection={slug} />}
       {hasCover && <ServerCollectionSplashImage slug={slug} collection={collectionData} />}
-      <div className={hasCover ? "w-full max-w-screen-xl -mt-24 mb-12 px-5 lg:px-10" : undefined}>
-        <PortableSearch docked={!hasCover} featured={featured} collection={collectionData} slug={slug} />
-      </div>
+      {hasCover && (
+        <div className="-mt-24 mb-12 min-h-12 w-full max-w-screen-xl px-5 lg:px-10">
+          {searchLabel && <SearchAction onImage>{searchLabel}</SearchAction>}
+        </div>
+      )}
       <Page
         breadcrumbs={hasCover ? undefined : collectionData.partOf}
         current={collectionData.label}
         background={colour}
       >
-        <CollectionPage2 collection={collectionData} slug={slug} hasCover={hasCover} />
+        <CollectionPage2
+          collection={collectionData}
+          slug={slug}
+          hasCover={hasCover}
+          searchLabel={hasCover ? undefined : searchLabel}
+        />
       </Page>
     </>
   );

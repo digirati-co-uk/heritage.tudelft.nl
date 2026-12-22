@@ -4,10 +4,10 @@ import { FeaturedCollectionCardList } from "@/components/iiif/FeaturedCollection
 import { ReadMore } from "@/components/iiif/ReadMore";
 import { collectionOverviewText } from "@/components/iiif/card-preview";
 import { AutoLanguage } from "@/components/pages/AutoLanguage";
-import { PortableSearch } from "@/components/search/PortableSearch";
+import { SearchAction } from "@/components/search/SearchAction";
 import { getBasicMetadata, getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
 import { Link } from "@/i18n/navigation";
-import { loadCollection, loadSearchCollections } from "@/iiif";
+import { loadCollection } from "@/iiif";
 import { getValue } from "@iiif/helpers";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -36,10 +36,7 @@ export default async function Collections(props: {
   const { locale } = await props.params;
   setRequestLocale(locale);
   const t = await getTranslations();
-  const [{ collection: collectionData }, featured] = await Promise.all([
-    loadCollection("featured"),
-    loadSearchCollections(),
-  ]);
+  const { collection: collectionData } = await loadCollection("featured");
 
   if (!collectionData) notFound();
 
@@ -47,7 +44,7 @@ export default async function Collections(props: {
     <div className="p-0 w-full flex flex-col items-center">
       <ServerCollectionSplashImage slug="featured" collection={collectionData} />
       <div className="w-full max-w-screen-xl -mt-24 px-5 lg:px-10">
-        <PortableSearch featured={featured} />
+        <SearchAction onImage>{t("Search collections")}</SearchAction>
       </div>
       <Page>
         {collectionData.items.map((featuredCollection) => {

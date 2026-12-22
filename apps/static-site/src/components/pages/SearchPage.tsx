@@ -9,9 +9,9 @@ import { useCollectionTree } from "../search/CollectionFacet";
 import { FilterSheet } from "../search/FilterSheet";
 import { SearchIcon, SearchInput, searchButton } from "../search/SearchControls";
 import { SearchFilters } from "../search/SearchFilters";
+import { useFullSearchFocus } from "../search/SearchProvider";
 import { SearchResults } from "../search/SearchResults";
 import { SearchSelection } from "../search/SearchSelection";
-import { useSearchShortcut } from "../search/SearchShortcut";
 import { SearchWrapper } from "../search/SearchWrapper";
 import { fullSearchHref, searchRouting } from "../search/searchState";
 
@@ -59,7 +59,7 @@ function FullSearch({
   const filtersTrigger = useRef<HTMLButtonElement>(null);
   const filtersClose = useRef<HTMLButtonElement>(null);
 
-  useSearchShortcut(() => {
+  useFullSearchFocus(() => {
     setFiltersOpen(false);
     setSubmittedQuery(undefined);
     input.current?.focus();

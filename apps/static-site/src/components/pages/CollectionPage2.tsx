@@ -23,9 +23,16 @@ import {
   isDescription,
   isShortDescription,
 } from "../iiif/card-preview";
+import { SearchAction } from "../search/SearchAction";
 import { AutoLanguage } from "./AutoLanguage";
 
-export async function CollectionPage2(props: { collection: Collection; slug: string; hasCover: boolean }) {
+export async function CollectionPage2(props: {
+  collection: Collection;
+  slug: string;
+  hasCover: boolean;
+  /** Adds the search action below the title, for pages without a cover to place it on. */
+  searchLabel?: string;
+}) {
   const t = await getTranslations();
   const locale = await getLocale();
   const { collection } = props;
@@ -83,6 +90,7 @@ export async function CollectionPage2(props: { collection: Collection; slug: str
           >
             <AutoLanguage>{collection.label}</AutoLanguage>
           </Heading>
+          {props.searchLabel && <SearchAction className="mb-6">{props.searchLabel}</SearchAction>}
           {thumbnail && <img src={thumbnail} alt="" className="cut-corners mb-6 max-h-[50svh] max-w-full" />}
           {overview ? (
             <ReadMore

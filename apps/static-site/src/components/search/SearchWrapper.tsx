@@ -1,9 +1,9 @@
 "use client";
 
 import { type SearchFields, createTypesense } from "@/search";
-import { useTranslations } from "next-intl";
 import { type ComponentProps, useEffect, useMemo, useState } from "react";
 import { InstantSearch } from "react-instantsearch";
+import { SearchLoading, SearchUnavailable } from "./SearchControls";
 
 type TypesenseSearch = Awaited<ReturnType<typeof createTypesense>>;
 type InstantSearchProps = ComponentProps<typeof InstantSearch>;
@@ -21,7 +21,6 @@ export function SearchWrapper({
   initialState?: (fields: SearchFields) => NonNullable<InstantSearchProps["initialUiState"]>[string];
   randomizeEmpty?: boolean;
 }) {
-  const t = useTranslations();
   const [search, setSearch] = useState<TypesenseSearch | null>(null);
   const [error, setError] = useState(false);
   const searchRouting = useMemo(
@@ -50,19 +49,8 @@ export function SearchWrapper({
     };
   }, [randomizeEmpty]);
 
-  if (error)
-    return (
-      <p className="p-4 text-red-800" role="alert">
-        {t("Search unavailable")}
-      </p>
-    );
-  if (!search)
-    return (
-      <>
-        <div aria-hidden="true" className="search-progress" />
-        <output className="block p-4">{t("Searching collections")}</output>
-      </>
-    );
+  if (error) return <SearchUnavailable />;
+  if (!search) return <SearchLoading />;
 
   return (
     <InstantSearch

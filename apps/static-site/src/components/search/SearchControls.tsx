@@ -27,12 +27,30 @@ export function SearchIcon({ name, className = "size-6" }: { name: keyof typeof 
 export const searchButton =
   "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 p-2.5 hover:bg-gray-200 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1d1f71]";
 
+export function SearchLoading() {
+  const t = useTranslations();
+  return (
+    <>
+      <div aria-hidden="true" className="search-progress" />
+      <output className="block p-4">{t("Searching collections")}</output>
+    </>
+  );
+}
+
+export function SearchUnavailable() {
+  const t = useTranslations();
+  return (
+    <p className="p-4 text-red-800" role="alert">
+      {t("Search unavailable")}
+    </p>
+  );
+}
+
 export function SearchInput({
   value,
   onChange,
   onSearch,
   onCancelFocus,
-  onInputClick,
   inputRef,
   children,
   className,
@@ -41,7 +59,6 @@ export function SearchInput({
   onChange: (query: string) => void;
   onSearch: () => void;
   onCancelFocus: () => void;
-  onInputClick?: () => void;
   inputRef?: Ref<HTMLInputElement>;
   children?: ReactNode;
   className?: string;
@@ -61,7 +78,6 @@ export function SearchInput({
     >
       <input
         ref={inputRef}
-        onClick={onInputClick}
         type="search"
         aria-label={t("Search")}
         placeholder={t("Search heritage placeholder")}
