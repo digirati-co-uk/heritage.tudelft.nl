@@ -113,3 +113,38 @@ test("the search button leads to the full search page before the page is interac
     await browser.close();
   }
 });
+
+test("Cmd-K leaves the object sharing dialog in control", async () => {
+  const browser = await engine.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${origin}/en/objects/009d29e8-e196-451f-8422-265b6ff27fb1`, {
+      waitUntil: "networkidle",
+      timeout: 90000,
+    });
+    await page.getByRole("button", { name: "Sharing options" }).first().click();
+    const sharing = page.locator('[aria-modal="true"] [id^="headlessui-dialog-panel-"]');
+    await sharing.waitFor();
+    await page.keyboard.press("Meta+k");
+    assert.equal(await page.locator("[data-search-panel][data-open]").count(), 0);
+    assert.ok(await sharing.isVisible());
+    await page.keyboard.press("Escape");
+    await sharing.waitFor({ state: "hidden" });
+  } finally {
+    await browser.close();
+  }
+});
+
+test("rotating a phone reclaims the header space while search is open", async () => {
+  const browser = await engine.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    await page.goto(`${origin}/en/collections`, { waitUntil: "networkidle", timeout: 90000 });
+    await page.keyboard.press("Meta+k");
+    await page.getByRole("dialog", { name: "Search", exact: true }).waitFor();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForFunction(() => document.querySelector("[data-search-panel]")?.getBoundingClientRect().top === 8);
+  } finally {
+    await browser.close();
+  }
+});

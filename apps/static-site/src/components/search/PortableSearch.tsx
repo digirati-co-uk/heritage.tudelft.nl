@@ -87,14 +87,23 @@ export function PortableSearch({
   const filtersId = useId();
   const area = useVisibleArea(open);
 
+  useLayoutEffect(() => {
+    if (!open) return;
+    function updateOffset() {
+      // Short windows, including phones rotated during search, need the header space for results.
+      const header = document.querySelector("[data-site-header]")?.getBoundingClientRect().bottom ?? 0;
+      setOffset(window.innerHeight < 560 ? 8 : Math.max(0, header) + gap);
+    }
+    updateOffset();
+    window.addEventListener("resize", updateOffset);
+    return () => window.removeEventListener("resize", updateOffset);
+  }, [open]);
+
   function show(from?: HTMLElement | null) {
     if (!open) {
       opener.current = from ?? (document.activeElement as HTMLElement | null);
-      const header = document.querySelector("[data-site-header]")?.getBoundingClientRect().bottom ?? 0;
       // iOS only raises the keyboard for a field focused during the tap itself, so it has to be on screen by then.
       flushSync(() => {
-        // A window this short, such as a phone on its side, has no room to keep the header in view.
-        setOffset(window.innerHeight < 560 ? 8 : Math.max(0, header) + gap);
         setActivated(true);
         setOpen(true);
       });

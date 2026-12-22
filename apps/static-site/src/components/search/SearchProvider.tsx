@@ -69,7 +69,7 @@ export function SearchProvider({ collections, children }: { collections: Collect
         event.shiftKey ||
         event.key.toLowerCase() !== "k" ||
         (event.target instanceof HTMLElement && event.target.isContentEditable) ||
-        document.querySelector("dialog[open]")
+        document.querySelector('dialog[open], [aria-modal="true"]:not([data-search-panel])')
       )
         return;
 
