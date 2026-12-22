@@ -47,8 +47,10 @@ export function FilterSheet({
         aria-hidden="true"
         data-filter-scrim=""
         onClick={onClose}
-        className={`${sidebar ? "fixed z-[55]" : "absolute z-20"} inset-0 bg-black/40 transition-[opacity,visibility] ${motion} md:hidden ${
-          open ? "visible opacity-100" : "invisible opacity-0"
+        className={`${sidebar ? "fixed z-[55]" : "absolute z-20"} inset-0 bg-black/40 ${motion} md:hidden ${
+          open
+            ? "visible opacity-100 transition-opacity"
+            : "invisible opacity-0 transition-[opacity,visibility] pointer-events-none"
         }`}
       />
       <aside
