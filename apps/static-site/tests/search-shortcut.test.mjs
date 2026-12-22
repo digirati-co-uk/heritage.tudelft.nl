@@ -5,7 +5,7 @@ import { chromium, webkit } from "playwright";
 const origin = process.env.SITE_URL || "http://localhost:3000";
 const engine = process.env.TEST_WEBKIT ? webkit : chromium;
 
-test("Cmd-K opens the local search, preserves scope and selects an existing query", async () => {
+test("Cmd-K opens the search in place, preserves scope and selects an existing query", async () => {
   const browser = await engine.launch();
   try {
     const page = await browser.newPage();
@@ -34,20 +34,33 @@ test("Cmd-K opens the local search, preserves scope and selects an existing quer
   }
 });
 
-test("Cmd-K opens the localised search page when the page has no search field", async () => {
+test("Cmd-K opens the localised search on any page and focuses the field of the full search page", async () => {
   const browser = await engine.launch();
   try {
     const page = await browser.newPage();
+    page.setDefaultTimeout(30000);
     await page.goto(`${origin}/nl/about`, { waitUntil: "networkidle", timeout: 90000 });
-    await page.keyboard.press("Meta+k");
-    await page.waitForURL("**/nl/search");
     const input = page.getByRole("searchbox", { name: "Zoek", exact: true });
-    await input.and(page.locator(":focus")).waitFor();
-    await page.keyboard.type("Delft");
-    await page.locator("article h3 a").first().focus();
+    const focusedInput = input.and(page.locator(":focus"));
     await page.keyboard.press("Meta+k");
-    await input.and(page.locator(":focus")).waitFor();
-    assert.equal(await input.inputValue(), "Delft");
+    await focusedInput.waitFor();
+    const dialog = page.getByRole("dialog", { name: "Zoek", exact: true });
+    await dialog.locator("article").first().waitFor();
+    await page.keyboard.type("Delft");
+    await dialog.locator("article mark").first().waitFor();
+    await dialog.getByRole("link", { name: "Open volledige zoekpagina" }).click();
+    await page.waitForURL("**/nl/search?*");
+    await page.locator("article h3 a").first().focus();
+    for (const press of [
+      () => page.keyboard.press("Meta+k"),
+      () => page.locator("[data-site-header] [data-search-trigger]:visible").click(),
+    ]) {
+      await press();
+      await focusedInput.waitFor();
+      assert.equal(await input.inputValue(), "Delft");
+      assert.equal(await page.getByRole("dialog").count(), 0);
+      await input.blur();
+    }
   } finally {
     await browser.close();
   }
@@ -59,7 +72,7 @@ test("Cmd-K dismisses mobile filters and reopens retained results after Escape",
     const page = await browser.newPage({ viewport: { width: 390, height: 810 }, reducedMotion: "reduce" });
     await page.goto(`${origin}/en/collections`, { waitUntil: "networkidle", timeout: 90000 });
     const input = page.getByRole("searchbox", { name: "Search", exact: true });
-    const dialog = page.getByRole("dialog", { name: "Search in collections" });
+    const dialog = page.getByRole("dialog", { name: "Search", exact: true });
     await page.keyboard.press("Meta+k");
     await input.and(page.locator(":focus")).waitFor();
     await input.fill("Delft");
@@ -75,6 +88,27 @@ test("Cmd-K dismisses mobile filters and reopens retained results after Escape",
     await page.keyboard.press("Meta+k");
     await dialog.locator("article").first().waitFor();
     assert.equal(await input.inputValue(), "Delft");
+  } finally {
+    await browser.close();
+  }
+});
+
+test("the search button leads to the full search page before the page is interactive and answers Space after", async () => {
+  const browser = await engine.launch();
+  try {
+    const plain = await browser.newPage({ javaScriptEnabled: false });
+    await plain.goto(`${origin}/nl/about`, { timeout: 90000 });
+    await plain.locator("[data-site-header] [data-search-trigger]:visible").click();
+    await plain.waitForURL("**/nl/search");
+
+    const page = await browser.newPage();
+    await page.goto(`${origin}/en/about`, { waitUntil: "networkidle", timeout: 90000 });
+    await page.locator("[data-site-header] [data-search-trigger]:visible").focus();
+    await page.keyboard.press("Space");
+    const input = page.getByRole("searchbox", { name: "Search", exact: true });
+    await input.and(page.locator(":focus")).waitFor();
+    assert.equal(await input.inputValue(), "");
+    assert.equal(new URL(page.url()).pathname, "/en/about");
   } finally {
     await browser.close();
   }

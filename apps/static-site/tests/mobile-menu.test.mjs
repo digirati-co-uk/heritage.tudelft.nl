@@ -67,7 +67,8 @@ test("mobile menu drops from the top, nests the featured collections and lifts a
     );
 
     // Every control in the menu has a name.
-    for (const name of ["Search", "Nederlands"]) await menu.getByRole("link", { name, exact: true }).waitFor();
+    await menu.getByRole("link", { name: "Nederlands", exact: true }).waitFor();
+    await menu.getByRole("button", { name: "Search", exact: true }).waitFor();
 
     // Escape peels the subtree first, then lifts the menu away and returns focus to the menu button.
     await page.keyboard.press("Escape");
@@ -85,6 +86,16 @@ test("mobile menu drops from the top, nests the featured collections and lifts a
     await menu.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
     await page.touchscreen.tap(187, 780);
     await menu.waitFor({ state: "hidden" });
+
+    // Search takes the menu's place with the field ready to type, and closes back to the header.
+    await trigger.tap();
+    await menu.getByRole("button", { name: "Search", exact: true }).tap();
+    assert.equal(await menu.isVisible(), false);
+    const search = page.getByRole("dialog", { name: "Search", exact: true });
+    const input = search.getByRole("searchbox", { name: "Search", exact: true });
+    await input.and(page.locator(":focus")).waitFor();
+    await search.getByRole("button", { name: "Close", exact: true }).tap();
+    await page.locator("[data-site-header] [data-search-trigger]:focus").waitFor();
   } finally {
     await browser.close();
   }

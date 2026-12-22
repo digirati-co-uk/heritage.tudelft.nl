@@ -10,13 +10,12 @@ async function focused(locator) {
   await locator.and(locator.page().locator(":focus")).waitFor({ timeout: 6500 });
 }
 
-// The panel opens as a loading strip and grows once results arrive; measure it after that motion.
-async function grown(page) {
-  await page.waitForFunction(() => {
-    const panel = document.querySelector("[data-search-panel][data-revealed]");
-    return panel?.getAnimations().every((animation) => animation.playState !== "running");
-  });
+function settled(locator) {
+  return locator.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
 }
+
+const search = (page) => page.getByRole("dialog", { name: "Search", exact: true });
+const headerSearch = (page) => page.locator("[data-site-header] [data-search-trigger]:visible");
 
 test("portable search preserves scope on the full page and supports clearing it", async () => {
   const browser = await chromium.launch();
@@ -28,7 +27,7 @@ test("portable search preserves scope on the full page and supports clearing it"
     assert.equal(await page.locator("main h1").innerText(), "Central Heritage Collection");
     assert.equal(await page.locator("main h1").evaluate((heading) => heading.getBoundingClientRect().top < 300), true);
     assert.equal(await query(page).isVisible(), false);
-    await button(page, "Expand search").click();
+    await button(page, "Search this collection").click();
     const response = page.waitForResponse(
       (r) =>
         r.url().includes("multi_search") &&
@@ -41,7 +40,7 @@ test("portable search preserves scope on the full page and supports clearing it"
     await page.locator("article").first().waitFor();
     await button(page, "Filters").click();
     await page.getByRole("searchbox", { name: "Search in collections" }).waitFor();
-    await page.getByRole("link", { name: "Open full search results" }).click();
+    await page.getByRole("link", { name: "Open full search" }).click();
     await page.waitForURL("**/en/search?*");
     await page.locator("article").first().waitFor();
     assert.equal(await query(page).inputValue(), "Dubbel Bauernfeind-prisma");
@@ -57,27 +56,63 @@ test("portable search preserves scope on the full page and supports clearing it"
   }
 });
 
-test("mobile search expands after scrolling, switches panels and closes", async () => {
+test("the header opens the search with browse results in the scope of the page", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1360, height: 850 } });
+    page.setDefaultTimeout(30000);
+    for (const [path, filter, scope] of [
+      [
+        "/en/collections/centrale-erfgoedcollectie",
+        "collections/centrale-erfgoedcollectie",
+        "In Central Heritage Collection",
+      ],
+      ["/en/publications", "pageType:=[`Publication`]", "Publication"],
+      ["/en/exhibitions", "pageType:=[`Exhibition`]", "Exhibition"],
+      ["/en/about"],
+    ]) {
+      await page.goto(origin + path, { waitUntil: "networkidle", timeout: 90000 });
+      const response = page.waitForResponse((r) => r.url().includes("multi_search"));
+      await headerSearch(page).click();
+      await focused(query(page));
+      const { results } = await (await response).json();
+      const sent = (await response).request().postData();
+      if (filter) assert.ok(sent.includes(filter), `${path} sent ${sent}`);
+      const dialog = search(page);
+      await dialog.getByText(new RegExp(`^${results[0].found.toLocaleString("en")} results$`)).waitFor();
+      const remove = dialog.getByRole("button", { name: /^Remove / });
+      assert.equal(await remove.count(), scope ? 1 : 0, path);
+      if (!scope) continue;
+      assert.equal(await remove.innerText(), scope);
+      await remove.press("Enter");
+      await remove.waitFor({ state: "detached" });
+      // Removing the focused chip leaves focus on a control beside it rather than at the start.
+      await focused(button(dialog, "Filters"));
+      await page.waitForFunction(
+        (scoped) =>
+          Number(document.querySelector("[data-search-panel] section output").textContent.replace(/\D/g, "")) > scoped,
+        results[0].found,
+      );
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("mobile search opens over a scrolled page, applies filters and returns to the same place", async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 375, height: 800 }, hasTouch: true });
     page.setDefaultTimeout(12000);
-    await page.goto(`${origin}/en/collections`);
-    await button(page, "Expand search").waitFor();
-    await page.waitForLoadState("networkidle");
-    await page.locator("main section#tresor").evaluate((section) => section.scrollIntoView());
-    await page.waitForFunction(() =>
-      [...document.querySelectorAll("main button")].some(
-        (button) =>
-          button.getAttribute("aria-label") === "Expand search" &&
-          button.getBoundingClientRect().top > 0 &&
-          button.getBoundingClientRect().bottom <= window.innerHeight,
-      ),
-    );
-    await button(page, "Expand search").tap();
-    await query(page).fill("Delft");
-    const dialog = page.getByRole("dialog", { name: "Search in collections" });
+    await page.goto(`${origin}/en/collections`, { waitUntil: "networkidle", timeout: 60000 });
+    await page.locator("main section#tresor").evaluate((section) => section.scrollIntoView({ behavior: "instant" }));
+    const scroll = await page.evaluate(() => scrollY);
+    assert.ok(scroll > 0);
+    assert.equal(await page.locator("main [data-search-trigger]").count(), 1, "no floating duplicate");
+    await page.keyboard.press("Meta+k");
+    const dialog = search(page);
     await dialog.locator("article").first().waitFor();
+    await query(page).fill("Delft");
     await button(dialog, "Filters").tap();
     const filter = dialog.getByRole("searchbox", { name: "Search in collections" });
     await filter.fill("geodesie");
@@ -85,62 +120,69 @@ test("mobile search expands after scrolling, switches panels and closes", async 
       .getByRole("checkbox", { name: /Geodesie/ })
       .first()
       .check();
-    await button(dialog, "Search results").tap();
+    await dialog.getByRole("button", { name: /^Show / }).tap();
+    await dialog.getByRole("button", { name: /^Remove .*Geodesie/ }).waitFor();
     await dialog.locator("article").first().waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await button(dialog, "Close").tap();
     await dialog.waitFor({ state: "hidden" });
+    assert.equal(await page.evaluate(() => scrollY), scroll);
   } finally {
     await browser.close();
   }
 });
 
-test("expanded floating search spans the content width below the header with a blurred backdrop", async () => {
+test("the search keeps its controls in one row below the header with filters beside the results", async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1360, height: 850 } });
     page.setDefaultTimeout(12000);
-    await page.goto(`${origin}/en/collections`, { waitUntil: "networkidle" });
-    const hero = await query(page).evaluate((input) => input.closest("[data-portable-search]").getBoundingClientRect());
-    await page.locator("main section#tresor").evaluate((section) => section.scrollIntoView({ behavior: "instant" }));
-    await button(page, "Expand search").click();
-    await query(page).fill("Delft");
-    const dialog = page.getByRole("dialog", { name: "Search in collections" });
+    await page.goto(`${origin}/en/collections`, { waitUntil: "networkidle", timeout: 60000 });
+    await headerSearch(page).click();
+    const dialog = search(page);
     await dialog.locator("article").first().waitFor();
-    await grown(page);
-    const panel = await dialog.evaluate((element) => element.getBoundingClientRect());
-    assert.ok(Math.abs(panel.left - hero.left) <= 1 && Math.abs(panel.right - hero.right) <= 1, "matches hero width");
-    const top = await dialog.locator("section[aria-label='Search results']").evaluate((element) => {
-      const panelTop = element.closest("[id]").getBoundingClientRect().top;
-      const header = document.querySelector("[data-site-header]").getBoundingClientRect().bottom;
-      return { panelTop, gap: panelTop - Math.max(0, header) };
-    });
-    assert.ok(top.gap >= 16, `keeps a gap above the panel, got ${top.gap}`);
-    assert.ok(top.panelTop < 120, "uses most of the available height");
+    await settled(dialog);
+    const header = await page.locator("[data-site-header]").boundingBox();
+    const panel = await dialog.boundingBox();
+    assert.equal(panel.y - (header.y + header.height), 16, "keeps a gap below the header");
+    assert.deepEqual([panel.x, panel.width], [80, 1200], "spans the content width");
+    assert.ok(panel.y + panel.height <= 850 - 16);
+    const controls = [
+      query(page),
+      button(dialog, "Filters"),
+      dialog.getByRole("link", { name: "Open full search" }),
+      button(dialog, "Close"),
+    ];
+    const boxes = await Promise.all(controls.map((control) => control.boundingBox()));
+    for (const [index, box] of boxes.entries()) {
+      assert.ok(Math.abs(box.y - boxes[0].y) <= 1, "one row");
+      if (index) assert.ok(box.x >= boxes[index - 1].x + boxes[index - 1].width, "in reading order");
+    }
     const backdrop = page.locator("[data-search-backdrop]");
     assert.match(await backdrop.evaluate((element) => getComputedStyle(element).backdropFilter), /blur/);
 
-    // The filter column takes space from the list without changing the height or covering hits.
+    // Typing and clearing change the results, never the layout around them.
     const results = dialog.locator("section[aria-label='Search results']");
     const original = await results.boundingBox();
+    await query(page).fill("Delft");
+    await dialog.locator("article mark").first().waitFor();
+    assert.deepEqual(await results.boundingBox(), original);
+    await button(dialog, "Clear search query").click();
+    assert.deepEqual(await dialog.boundingBox(), panel);
+
+    // The filter column takes space from the list without changing the height or covering hits.
     await button(dialog, "Filters").click();
     const sheet = dialog.getByRole("complementary", { name: "Filters" });
     await sheet.getByRole("searchbox", { name: "Search in collections" }).waitFor();
-    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
-    const [sheetBox, listBox] = await Promise.all([
-      sheet.boundingBox(),
-      dialog.locator("section[aria-label='Search results']").boundingBox(),
-    ]);
+    await settled(sheet);
+    const [sheetBox, listBox] = await Promise.all([sheet.boundingBox(), results.boundingBox()]);
     assert.ok(Math.abs(sheetBox.x - (listBox.x + listBox.width)) <= 1, "columns meet without overlapping");
-    assert.ok(Math.abs(sheetBox.x + sheetBox.width - panel.right) <= 1, "anchored to the right");
+    assert.ok(Math.abs(sheetBox.x + sheetBox.width - (panel.x + panel.width)) <= 1, "anchored to the right");
     assert.equal(listBox.height, original.height);
     assert.equal(listBox.y, original.y);
-    assert.ok(listBox.width < original.width);
-    assert.ok(Math.abs(sheetBox.y + sheetBox.height - (listBox.y + listBox.height)) <= 1, "anchored to the bottom");
     assert.ok(sheetBox.width < listBox.width / 2);
     assert.ok(await dialog.locator("article").first().isVisible());
 
-    // Closing slides the column out and gives the list its width back, again without a height change.
     await button(sheet, "Close filters").click();
     assert.ok(
       await sheet.evaluate((el) => el.getAnimations().some((animation) => animation.transitionProperty === "width")),
@@ -154,6 +196,36 @@ test("expanded floating search spans the content width below the header with a b
     await page.mouse.click(5, 5);
     await dialog.waitFor({ state: "hidden" });
     await backdrop.waitFor({ state: "hidden" });
+    await focused(headerSearch(page));
+
+    // Once the header has scrolled away the same gap is kept from the top of the window.
+    await page.locator("main section#tresor").evaluate((section) => section.scrollIntoView({ behavior: "instant" }));
+    await page.keyboard.press("Meta+k");
+    await settled(dialog);
+    assert.equal((await dialog.boundingBox()).y, 16);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("a result for the page underneath closes the search, other results navigate", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1360, height: 850 } });
+    page.setDefaultTimeout(30000);
+    await page.goto(`${origin}/en/collections/mgm`, { waitUntil: "networkidle", timeout: 60000 });
+    await button(page, "Search this collection").click();
+    const dialog = search(page);
+    await dialog.locator('article nav a[href="/en/collections/mgm"]').first().click();
+    await dialog.waitFor({ state: "hidden" });
+    await focused(button(page, "Search this collection"));
+    await page.keyboard.press("Enter");
+    const result = dialog.locator("article h3 a").first();
+    const href = await result.getAttribute("href");
+    await result.click();
+    await page.waitForURL(`**${href}`);
+    await dialog.waitFor({ state: "hidden" });
+    assert.notEqual(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), "hidden");
   } finally {
     await browser.close();
   }
@@ -165,9 +237,9 @@ test("mobile filters open as a partial sheet over visible results and dismiss cl
     const page = await browser.newPage({ viewport: { width: 375, height: 800 }, hasTouch: true });
     page.setDefaultTimeout(12000);
     await page.goto(`${origin}/en/collections`, { waitUntil: "networkidle" });
-    await button(page, "Expand search").tap();
+    await headerSearch(page).tap();
     await query(page).fill("Delft");
-    const dialog = page.getByRole("dialog", { name: "Search in collections" });
+    const dialog = search(page);
     await dialog.locator("article").first().waitFor();
     await button(dialog, "Filters").tap();
     const sheet = dialog.getByRole("complementary", { name: "Filters" });
@@ -194,7 +266,7 @@ test("mobile filters open as a partial sheet over visible results and dismiss cl
     await button(dialog, "Filters").tap();
     await button(sheet, "Close filters").waitFor();
     // Tapping the dimmed results above the sheet returns to them as well.
-    await page.touchscreen.tap(180, box.y / 2);
+    await page.touchscreen.tap(180, results.y + 20);
     await sheet.waitFor({ state: "hidden" });
     assert.ok(await dialog.locator("article").first().isVisible());
   } finally {
@@ -218,8 +290,8 @@ test("the copy search link is offered on the full search page only", async () =>
     assert.deepEqual(params(link), params(new URL(page.url())));
 
     await page.goto(`${origin}/en/collections`, { waitUntil: "networkidle" });
-    await query(page).fill("Delft");
-    await page.getByRole("dialog").locator("article").first().waitFor();
+    await headerSearch(page).click();
+    await search(page).locator("article").first().waitFor();
     assert.equal(await page.getByRole("button", { name: "Copy search link" }).count(), 0);
   } finally {
     await browser.close();
@@ -231,8 +303,10 @@ test("collection scope checks the whole branch and can be narrowed from the face
   try {
     const page = await browser.newPage();
     await page.goto(`${origin}/en/collections/mgm`, { waitUntil: "networkidle", timeout: 90000 });
-    await button(page, "Filters").click();
-    const dialog = page.getByRole("dialog");
+    await button(page, "Search this collection").click();
+    const dialog = search(page);
+    await dialog.locator("article").first().waitFor();
+    await button(dialog, "Filters").click();
     const parent = dialog.locator('input[value="collections/mgm"]');
     await parent.waitFor();
     assert.ok(await parent.isChecked());
