@@ -1,6 +1,7 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
+import { searchUrl } from "@/searchUrl";
 import type { Collection } from "@iiif/presentation-3";
 import { useTranslations } from "next-intl";
 import {
@@ -76,7 +77,7 @@ export function PortableSearch({
   const [query, setQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState<string>();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [fullHref, setFullHref] = useState("/search");
+  const [fullHref, setFullHref] = useState<string>();
   const [selection, setSelection] = useState<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -168,7 +169,7 @@ export function PortableSearch({
             if (!event.nativeEvent.isComposing) modalProps.onKeyDown?.(event);
           }}
           onClick={(event) => {
-            const link = (event.target as Element).closest("a");
+            const link = (event.target as Element).closest<HTMLAnchorElement>("article a");
             // A link to the page underneath does not navigate, which would leave the search open.
             if (
               link?.pathname === window.location.pathname &&
@@ -218,7 +219,14 @@ export function PortableSearch({
             </button>
             <Link
               className={`${searchButton} col-start-3 row-start-2 border-t border-black/20 md:row-start-1 md:border-s md:border-t-0 lg:px-4`}
-              href={fullHref}
+              href={
+                fullHref ??
+                searchUrl({
+                  query,
+                  scope: scope?.collection,
+                  refinementList: scope?.pageType ? { pageType: [scope.pageType] } : undefined,
+                })
+              }
               title={t("Open full search")}
               prefetch={false}
             >

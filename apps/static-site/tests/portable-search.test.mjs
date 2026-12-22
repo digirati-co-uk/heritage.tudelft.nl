@@ -245,6 +245,9 @@ test("mobile filters open as a partial sheet over visible results and dismiss cl
     const sheet = dialog.getByRole("complementary", { name: "Filters" });
     await button(sheet, "Close filters").waitFor();
     await sheet.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
+    await button(sheet, "Close filters").focus();
+    await page.keyboard.press("Shift+Tab");
+    assert.equal(await dialog.locator("section[aria-label='Search results'] :focus").count(), 0);
     const box = await sheet.boundingBox();
     const results = await dialog.locator("section[aria-label='Search results']").boundingBox();
     assert.ok(box.height >= results.height * 0.8 && box.height < results.height * 0.9);
@@ -321,6 +324,55 @@ test("collection scope checks the whole branch and can be narrowed from the face
     assert.ok(await dialog.locator('input[value="collections/mgm-archive-excursion-guides"]').isChecked());
     assert.ok(!(await minerals.isChecked()));
   } finally {
+    await browser.close();
+  }
+});
+
+test("paging through publications keeps the search open", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${origin}/en/publications`, { waitUntil: "networkidle", timeout: 90000 });
+    await headerSearch(page).click();
+    const dialog = search(page);
+    const first = dialog.locator("article h3 a").first();
+    const href = await first.getAttribute("href");
+    await dialog.getByRole("link", { name: "Results page 2" }).click();
+    assert.ok(await dialog.isVisible());
+    await page.waitForFunction((old) => {
+      const hit = document.querySelector("[data-search-panel] article h3 a");
+      return hit && hit.getAttribute("href") !== old;
+    }, href);
+    assert.notEqual(await dialog.getAttribute("data-open", { timeout: 1500 }), null);
+    assert.ok(await dialog.isVisible());
+  } finally {
+    await browser.close();
+  }
+});
+
+test("full search carries the query and page type while the search panel loads", async () => {
+  const browser = await chromium.launch();
+  let resume;
+  const blocked = new Promise((resolve) => {
+    resume = resolve;
+  });
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${origin}/en/publications`, { waitUntil: "networkidle", timeout: 90000 });
+    await page.route("**/*.js*", async (route) => {
+      await blocked;
+      await route.continue();
+    });
+    await headerSearch(page).click();
+    await query(page).fill("Delft");
+    const href = await search(page).getByRole("link", { name: "Open full search" }).getAttribute("href");
+    const params = new URL(href, origin).searchParams;
+    assert.ok([...params].some(([key, value]) => key.endsWith("[query]") && value === "Delft"));
+    assert.ok(
+      [...params].some(([key, value]) => key.endsWith("[refinementList][pageType][0]") && value === "Publication"),
+    );
+  } finally {
+    resume();
     await browser.close();
   }
 });

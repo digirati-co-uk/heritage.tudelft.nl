@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { type Ref, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useInstantSearch, useSearchBox } from "react-instantsearch";
+import { useMediaQuery } from "usehooks-ts";
 import { useCollectionTree } from "./CollectionFacet";
 import { FilterSheet } from "./FilterSheet";
 import { SearchFilters } from "./SearchFilters";
@@ -66,6 +67,7 @@ function Panel({
   const t = useTranslations();
   const { query: searchQuery, refine } = useSearchBox();
   const { indexUiState } = useInstantSearch();
+  const mobile = useMediaQuery("(max-width: 767px)");
   const results = useRef<HTMLElement>(null);
   const href = fullSearchHref(indexUiState, fields, query);
 
@@ -88,6 +90,7 @@ function Panel({
       {createPortal(<SearchSelection fields={fields} tree={tree} onBeforeRemove={onBeforeRemove} />, selection)}
       <section
         ref={results}
+        inert={mobile && filters.open}
         aria-label={t("Search results")}
         className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain"
         onTouchMove={onScroll}
