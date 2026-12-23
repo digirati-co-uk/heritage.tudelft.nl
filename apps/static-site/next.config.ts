@@ -26,4 +26,8 @@ const nextConfig: NextConfig = {
 
 const withNextIntl = createNextIntlPlugin();
 
-export default withNextIntl(withContentlayer(nextConfig));
+// Netlify runs the webpack plugin even when the search step already
+// generated content. Keep the plugin for development and ordinary builds.
+const preparedPreview =
+  process.env.NEXT_PUBLIC_LIVE_IIIF_PREVIEW === "1" && process.env.DELFT_CONTENT_READY === "1";
+export default withNextIntl(preparedPreview ? nextConfig : withContentlayer(nextConfig));
