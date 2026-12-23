@@ -8,7 +8,9 @@ if (!IIIF_URL.endsWith("/")) {
 }
 
 const fetchOptions: RequestInit = {
-  cache: process.env.NODE_ENV === "production" ? "default" : "no-store",
+  cache: process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_LIVE_IIIF_PREVIEW !== "1"
+    ? "default"
+    : "no-store",
 };
 
 export function relativeIIIFUrl(remoteOrLocal: string) {

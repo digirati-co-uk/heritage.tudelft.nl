@@ -12,6 +12,7 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { getTranslations } from "next-intl/server";
 import localFont from "next/font/local";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { type ReactNode, lazy } from "react";
 import BlockEditor from "../../blocks/block-editor";
@@ -119,6 +120,9 @@ export default async function RootLayout({
   }
 
   setRequestLocale(locale);
+  // PR aliases are stable while the IIIF deployment behind them can change.
+  // Render against that deployment at request time, including the shared menu.
+  if (process.env.NEXT_PUBLIC_LIVE_IIIF_PREVIEW === "1") await connection();
   const collections = await loadSearchCollections();
 
   return (
