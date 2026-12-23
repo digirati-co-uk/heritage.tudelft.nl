@@ -1,8 +1,17 @@
-import { Slot } from "@/blocks/slot";
 import { Page } from "@/components/Page";
-import { getBasicMetadata, getDefaultMetaMdx, getMdx, makeTitle } from "@/helpers/metadata";
+import { ServerCollectionSplashImage } from "@/components/iiif/CollectionSplashImage.server";
+import { FeaturedCollectionCardList } from "@/components/iiif/FeaturedCollectionCardList";
+import { ReadMore } from "@/components/iiif/ReadMore";
+import { collectionOverviewText } from "@/components/iiif/card-preview";
+import { AutoLanguage } from "@/components/pages/AutoLanguage";
+import { SearchAction } from "@/components/search/SearchAction";
+import { getBasicMetadata, getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
+import { Link } from "@/i18n/navigation";
+import { loadCollection } from "@/iiif";
+import { getValue } from "@iiif/helpers";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
 
 export async function generateMetadata({
   params: paramsPromise,
@@ -10,25 +19,14 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const params = await paramsPromise;
-  const t = await getTranslations();
-  const path = "/collections";
-  const defaultMeta = getDefaultMetaMdx({ params: { locale: params.locale } });
-  const page = getMdx({
-    params: { pageName: "Collections", path: path, locale: params.locale },
-  });
-  const title = makeTitle([page.title, defaultMeta.title]);
-  const description = page.description ?? defaultMeta.description;
+  const { locale } = params;
+  const { collection } = await loadCollection("featured");
+  const defaults = getDefaultMetaMdx({ params: { locale } });
   return getBasicMetadata({
-    locale: params.locale,
-    siteName: defaultMeta.title,
-    title: title,
-    description: description,
-    image: {
-      url: page.image ?? defaultMeta.image,
-      width: page.image ? page.imageWidth : defaultMeta.imageWidth,
-      height: page.image ? page.imageHeight : defaultMeta.imageHeight,
-    },
-    path: path,
+    locale,
+    path: "/collections",
+    title: makeTitle([getValue(collection?.label, { language: locale }), defaults.title]),
+    description: getValue(collection?.summary, { language: locale }) || defaults.description,
   });
 }
 
@@ -37,10 +35,62 @@ export default async function Collections(props: {
 }) {
   const { locale } = await props.params;
   setRequestLocale(locale);
+  const t = await getTranslations();
+  const { collection: collectionData } = await loadCollection("featured");
+
+  if (!collectionData) notFound();
 
   return (
-    <Page>
-      <Slot name="main-collections" context={{ locale }} />
-    </Page>
+    <div className="p-0 w-full flex flex-col items-center">
+      <ServerCollectionSplashImage slug="featured" collection={collectionData} />
+      <div className="w-full max-w-screen-xl -mt-24 px-5 lg:px-10">
+        <SearchAction onImage>{t("Search collections")}</SearchAction>
+      </div>
+      <Page>
+        {collectionData.items.map((featuredCollection) => {
+          if (featuredCollection.type !== "Collection") return null;
+          const overview = collectionOverviewText(featuredCollection);
+          return (
+            <section
+              key={featuredCollection.id}
+              className="my-16 scroll-mt-6"
+              id={featuredCollection["hss:slug"].replace(/collections\//g, "")}
+            >
+              <h2 className="mb-6 text-4xl">
+                <Link className="hover:underline" href={`/${featuredCollection["hss:slug"]}`}>
+                  <AutoLanguage>{featuredCollection.label}</AutoLanguage>
+                </Link>
+              </h2>
+              {overview && (
+                <ReadMore
+                  first
+                  lines
+                  html
+                  className="my-2 max-w-3xl text-xl"
+                  label={t("Read more")}
+                  closeLabel={t("Show less")}
+                >
+                  {overview}
+                </ReadMore>
+              )}
+              <FeaturedCollectionCardList
+                collections={(featuredCollection.items ?? []).filter((item) => item.type === "Collection")}
+                background={featuredCollection.background}
+                footer={
+                  <Link
+                    href={`/${featuredCollection["hss:slug"]}`}
+                    className="text-xl font-bold underline underline-offset-4"
+                  >
+                    {featuredCollection.items?.every((item) => item.type === "Collection")
+                      ? t("View all collections", { count: featuredCollection.items.length })
+                      : t("View collection")}
+                  </Link>
+                }
+              />
+            </section>
+          );
+        })}
+      </Page>
+    </div>
   );
 }

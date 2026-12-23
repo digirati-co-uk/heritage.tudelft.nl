@@ -1,13 +1,12 @@
 "use client";
 
-import { useStore } from "@nanostores/react";
 import { editingMode } from "@page-blocks/client";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Button } from "react-aria-components";
 
 export function NewArticle(props: { onCreate: (article: { title: string }) => Promise<string> }) {
   const [title, setTitle] = useState("");
-  const $editingMode = useStore(editingMode);
+  const $editingMode = useSyncExternalStore(editingMode.listen, editingMode.get, editingMode.get);
 
   if (process.env.NODE_ENV === "production" || !$editingMode) {
     return null;

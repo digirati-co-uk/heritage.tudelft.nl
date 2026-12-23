@@ -5,7 +5,7 @@ export default {
   content: [
     "src/**/*.{tsx,ts}",
     "content/**/*.{md,mdx}",
-    "../../packages/delft-exhibition-viewer/src/**/*.{tsx,ts,.css}",
+    "node_modules/exhibition-viewer/dist/**/*.js",
     "node_modules/iiif-browser/**/*.{js,css}",
   ],
   theme: {

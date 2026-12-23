@@ -1,4 +1,46 @@
 packages:
   - "apps/*"
   - "packages/*"
-  - "packages/headless-static-site/examples/*"
+# Required while @page-blocks/* React 19 / TanStack Query v5 packages remain on pkg.pr.new.
+blockExoticSubdeps: false
+allowBuilds:
+  '@biomejs/biome': true
+  '@parcel/watcher': true
+  '@swc/core': true
+  contentlayer: true
+  core-js-pure: false
+  es5-ext: false
+  esbuild: true
+  protobufjs: false
+  sharp: true
+  sqlite3: true
+  typesense-instantsearch-adapter: false
+overrides:
+  "@atlas-viewer/atlas": "3.3.6"
+  "react-iiif-vault": "4.1.0"
+  "@iiif/parser": "4.0.7"
+  "@iiif/helpers": "4.0.5"
+  "@iiif/presentation-3": "2.2.4"
+  "react": "19.2.2"
+  "react-dom": "19.2.2"
+  "react-reconciler": "0.33.0"
+  "mdx-bundler": "9.2.1"
+  "@types/react": "19.2.2"
+  "@types/react-dom": "19.2.2"
+  "@tanstack/react-query": "^5.90.5"
+  "@page-blocks/client": "https://pkg.pr.new/@page-blocks/client@7f5aaad"
+  "@page-blocks/core": "https://pkg.pr.new/@page-blocks/core@7f5aaad"
+  "@page-blocks/file-system": "https://pkg.pr.new/@page-blocks/file-system@7f5aaad"
+  "@page-blocks/next": "https://pkg.pr.new/@page-blocks/next@7f5aaad"
+  "@page-blocks/node": "https://pkg.pr.new/@page-blocks/node@7f5aaad"
+  "@page-blocks/react": "https://pkg.pr.new/@page-blocks/react@7f5aaad"
+  "@page-blocks/react-client": "https://pkg.pr.new/@page-blocks/react-client@7f5aaad"
+  "@page-blocks/react-editor": "https://pkg.pr.new/@page-blocks/react-editor@7f5aaad"
+  "@page-blocks/screenshots": "https://pkg.pr.new/@page-blocks/screenshots@7f5aaad"
+  "@page-blocks/web-components": "https://pkg.pr.new/@page-blocks/web-components@7f5aaad"
+patchedDependencies:
+  '@iiif/helpers@4.0.5': patches/@iiif__helpers@4.0.5.patch
+  # Node 24 requires a numeric exit code after successful content generation.
+  '@contentlayer/cli@0.3.4': patches/@contentlayer__cli@0.3.4.patch
+minimumReleaseAgeExclude:
+  - exhibition-viewer@1.1.0

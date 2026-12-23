@@ -1,5 +1,6 @@
 import { Page } from "@/components/Page";
 import { PublicationListPage } from "@/components/pages/PublicationListPage";
+import { SearchScope } from "@/components/search/SearchProvider";
 import { allPublications } from "contentlayer/generated";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Metadata } from "next";
@@ -46,9 +47,12 @@ export default async function PublicationsList({
   const t = await getTranslations();
 
   return (
-    <Page>
-      <h1 className="mb-8 text-4xl font-medium">{t("Publications")}</h1>
-      <PublicationListPage locale={locale} publications={allPublications} />
-    </Page>
+    <>
+      <SearchScope pageType="Publication" />
+      <Page>
+        <h1 className="mb-8 text-4xl font-medium">{t("Publications")}</h1>
+        <PublicationListPage locale={locale} publications={allPublications} />
+      </Page>
+    </>
   );
 }

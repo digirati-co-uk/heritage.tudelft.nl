@@ -1,10 +1,13 @@
 import { Page } from "@/components/Page";
-import { CollectionPage } from "@/components/pages/CollectionPage";
+import { ServerCollectionSplashImage, getCollectionCover } from "@/components/iiif/CollectionSplashImage.server";
+import { CollectionPage2 } from "@/components/pages/CollectionPage2";
+import { SearchAction } from "@/components/search/SearchAction";
+import { SearchScope } from "@/components/search/SearchProvider";
 import { baseURL, getDefaultMetaMdx, makeTitle } from "@/helpers/metadata";
 import { loadCollection } from "@/iiif";
 import { getFixedSizesFromService, getValue } from "@iiif/helpers";
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 export async function generateMetadata({
@@ -33,8 +36,7 @@ export async function generateMetadata({
   const previewSize = services
     ?.flatMap(getFixedSizesFromService)
     .filter(
-      ({ id, width, height }) =>
-        id && width > (thumbnailWidth ?? 0) && width <= 1200 && height > 0 && height <= 1200,
+      ({ id, width, height }) => id && width > (thumbnailWidth ?? 0) && width <= 1200 && height > 0 && height <= 1200,
     )
     .sort((a, b) => b.width - a.width)[0];
 
@@ -69,48 +71,37 @@ export default async function Collection({
   const { collection, locale } = await params;
   setRequestLocale(locale);
   const slug = `collections/${collection}`;
-  const { collection: collectionData, meta } = await loadCollection(slug);
+  const [{ collection: collectionData }, t] = await Promise.all([loadCollection(slug), getTranslations()]);
 
   if (!collectionData) notFound();
 
+  const colour = collectionData.background || (collectionData.partOf || []).find((c) => c.background)?.background;
+
+  const hasCover = !!getCollectionCover(slug);
+  // An empty collection would narrow the search to its own record, and illustrations are left out of the index.
+  const searchable = Boolean(collectionData.items?.length) && slug !== "collections/illustrations";
+  const searchLabel = searchable ? t("Search this collection") : undefined;
   return (
-    <Page>
-      <CollectionPage collection={collectionData as any} meta={meta as any} slug={slug} />
-    </Page>
+    <>
+      {searchable && <SearchScope collection={slug} />}
+      {hasCover && <ServerCollectionSplashImage slug={slug} collection={collectionData} />}
+      {hasCover && (
+        <div className="-mt-24 mb-12 min-h-12 w-full max-w-screen-xl px-5 lg:px-10">
+          {searchLabel && <SearchAction onImage>{searchLabel}</SearchAction>}
+        </div>
+      )}
+      <Page
+        breadcrumbs={hasCover ? undefined : collectionData.partOf}
+        current={collectionData.label}
+        background={colour}
+      >
+        <CollectionPage2
+          collection={collectionData}
+          slug={slug}
+          hasCover={hasCover}
+          searchLabel={hasCover ? undefined : searchLabel}
+        />
+      </Page>
+    </>
   );
 }
-
-// // Which collections should be generated at build time?
-// This doesn't work locally unless you have the test server loaded. Leaving this off for now.
-// export function getStaticPaths() {
-//   const collections = Object.entries(siteMap)
-//     .filter(([slug, obj]) => obj.type === "Collection")
-//     .map(([slug, obj]) => {
-//       return {
-//         params: {
-//           slug: slug.replace("collections/", ""),
-//         },
-//       };
-//     });
-
-//   const paths = [];
-//   for (const collection of collections) {
-//     paths.push({
-//       params: {
-//         collection: collection.params.slug,
-//         locale: "en",
-//       },
-//     });
-//     paths.push({
-//       params: {
-//         collection: collection.params.slug,
-//         locale: "nl",
-//       },
-//     });
-//   }
-
-//   return {
-//     paths,
-//     fallback: true,
-//   };
-// }

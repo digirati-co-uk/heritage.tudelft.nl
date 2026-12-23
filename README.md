@@ -32,18 +32,27 @@ Source code for the special collections and academic heritage website of Delft U
     pnpm run build
     ```
 
-    The IIIF app depends on the local `iiif-hss` workspace package. The root
-    build uses Turbo, so it builds `packages/headless-static-site` before
-    `apps/iiif`; no second `pnpm install` should be needed after the build.
+    The IIIF pipeline and the website build separately. Delft-owned build
+    scripts live in `apps/iiif/scripts`, and `builtInScripts` in
+    `apps/iiif/.iiifrc-base.yml` explicitly lists the HSS built-in finalizers
+    that are enabled (`collection-item-order`, `collection-thumbnail`,
+    `featured-part-of`). Edit the global and store-specific `run` lists in
+    `apps/iiif/.iiifrc-base.yml`.
 
-    If you only want to rebuild the IIIF output directly, include its workspace
-    dependencies:
+    When switching from the older HSS preview, move any existing
+    `apps/iiif/.iiif/cache` and `apps/iiif/.iiif/dev/cache` directories aside
+    once. This refreshes the cached labels and removes legacy metadata copies
+    that would collide with build-managed output.
+
+    Build and test the IIIF output with:
 
     ```sh
-    pnpm --filter @repo/iiif... run build
+    pnpm --filter @repo/iiif run build
+    pnpm --filter @repo/iiif test
+    pnpm --filter @repo/iiif verify
     ```
 
-    To start the development server run:
+    Run the static site and its IIIF data service together. Start the optional documentation site separately with `pnpm dev:docs` on port 3001.
 
     ```sh
     pnpm dev
@@ -52,6 +61,69 @@ Source code for the special collections and academic heritage website of Delft U
 3.  **Open the source code and start editing!**
 
     Your site is now running at `http://localhost:3000`!
+
+## Collections and covers
+
+Edit the ordered `&featuredCollections` list in `apps/iiif/.iiifrc-base.yml`.
+The public IIIF index, featured feed and hydrated detail pages share this list.
+The header and overview read the same feed. The search tree uses the breadcrumb
+paths in `collections/site/collection.json` for deeper levels.
+
+Central Heritage and Faculty Collections come directly from the CollectiveAccess
+export. Their UUIDs map to stable URLs in `apps/iiif/scripts/flat-manifests.js`.
+Update membership in the export so navigation, breadcrumbs and search agree.
+
+### Sorting collections
+
+For a manual top-level order, move the existing entries in `&featuredCollections`.
+For example, move `- collections/mgm` above `- collections/tresor` to put MGM
+first out of those two in both the navigation and the overview. Keep the other
+entries in the list. For a nested collection, arrange its IIIF `items` array in
+the desired order. File name prefixes are unnecessary.
+
+To override individual collections, add this entry under the existing `config`
+in `apps/iiif/.iiifrc-base.yml`, alongside `extract-thumbnail-local`.
+
+```yaml
+  collection-item-order:
+    language: nl
+    byCollection:
+      collections/mgm: label
+      collections/tresor: preserve
+      collections/centrale-erfgoedcollectie: source
+```
+
+- `label` sorts by the preferred language (English by default), falling back to
+  the first available label. The build sets one order for both site languages.
+- `preserve` keeps the authored order.
+- `source` follows build input order, with slug or ID as a tie-breaker.
+
+Each key is the exact slug of the **parent** whose direct children should be
+sorted. Rules do not cascade. Unknown slugs or modes fail the build. Rebuild
+IIIF with `pnpm --filter @repo/iiif build` before rebuilding the site.
+
+### Collection descriptions and covers
+
+Collection overviews use the IIIF Description or Beschrijving metadata when present,
+with the summary as a fallback. Cards keep the short summary. Put the introductory
+paragraph first in each language's array. Extra paragraphs can be expanded on the overview.
+A collection with no digital objects can use an empty `items` array.
+
+For an art-directed cover, add a key such as `collections/tresor` to
+`apps/static-site/src/collection-covers.json`, following the `featured` example.
+Use a local manifest slug or an absolute manifest URL and a pixel region (`crop`).
+Use `painting` for the stable painting annotation ID when scans can be reordered.
+Otherwise `canvas` accepts a zero-based index or canvas ID. The optional `cropMobile` overrides
+that region on smaller screens. Only configured collections show an immersive
+hero. Other pages start with breadcrumbs, title and compact floating search.
+Collection thumbnails remain available on cards.
+
+Use **Show on collection pages** in the publication editor to associate an article
+with specific collections. These selections are saved as `relatedCollections` in
+front matter. Both translations share the association. A parent page lists the
+article only when the parent is selected. Use the
+[collection relationships guide](apps/static-site/relationships.md) to link
+exhibitions. Search includes ancestor scopes for both types of related content.
 
 ## 🔎 Running search locally
 
@@ -81,40 +153,66 @@ Stop the local search containers with:
 docker compose -f apps/static-site/docker-compose.typesense.yml down
 ```
 
+### Search and homepage thumbnails
+
+Set an image URL in `apps/iiif/helpers/thumbnail-overrides.js` to pin a cover.
+Use `collections/<slug>`, `manifests/<slug>` (including exhibitions) or
+`publications/<slug>` without a language prefix. The example entries are commented
+out. Remove an entry to restore automatic selection. These are card images, so
+the independent hero crops in `collection-covers.json` stay unchanged.
+
+- Collections keep their own thumbnail or inherit the first available one in
+  collection order, including nested items. The Delft finalizer must run after
+  HSS's `collection-thumbnail` step to copy that result into search.
+- For manifests without a thumbnail, the extractor looks for a DLCS painting
+  service in canvas order, skipping text. The size presets and URL rules live in
+  `apps/iiif/helpers/thumbnails.js`. Custom regions, rotations and other hosts
+  keep their original URLs.
+- Publications prefer the explicit image in either language before using the
+  first available IIIF illustration. Illustration-only objects remain hidden
+  from search. Missing or failed images use the category icon.
+- Set `animateShuffle` to `false` on the HomepageSearch block to turn off the
+  staggered swap. Image loading and the system reduced-motion setting work
+  independently of this option.
+
+Run the refresh commands below after editing covers. Use Shuffle to replace a
+selection saved in an existing browser tab.
+
 ### Updating the search index
 
 The search index is managed by `apps/static-site/search-cli.ts`. The CLI expects
 to run from `apps/static-site`, because it reads both IIIF metadata from
-`../iiif/build` and content generated from `apps/static-site/publications`.
+`../iiif/build` and content generated from `apps/static-site/content/publications`.
 Its defaults match the local Docker setup: `TYPESENSE_API_KEY=xyz`,
 `TYPESENSE_HOST=localhost`, `TYPESENSE_PORT=8108`, `TYPESENSE_PROTOCOL=http`,
 and `TYPESENSE_COLLECTION_NAME=manifests`. Set those non-`NEXT_PUBLIC`
 variables before running the same commands if you need to target another
 Typesense server.
 
-Before updating the index, rebuild the generated data that should be indexed:
+Run these commands from the monorepo root to refresh the local index.
 
 ```sh
-# From the monorepo root:
-pnpm --filter @repo/iiif... run build
-
-# If publication content changed:
-cd apps/static-site
-pnpm run build:content
+pnpm --filter @repo/iiif run build
+pnpm --filter static-site run build:content
+pnpm --filter static-site run search:manifests
 ```
 
-Then update the local `manifests` collection:
+After a successful import the CLI removes stale records automatically. If the
+input is incomplete, too many records would disappear or the schema is
+incompatible, check the build before retrying. For a clean rebuild use a fresh
+collection name and `--create-only`. The previous index stays available until
+you switch the site over. See [search indexing and recovery](apps/static-site/SEARCH.md)
+for the full procedure and preview settings.
+
+For acceptance checks, run the following from `apps/static-site` with the local
+site, IIIF server and Typesense index running. Set `SITE_URL` for a different port.
 
 ```sh
-cd apps/static-site
-pnpm run search:manifests
-```
-
-Use `--recreate` when the schema changed or when you want a clean rebuild of
-the collection:
-
-```sh
-pnpm run search:manifests --recreate
+bun test tests/collection-relationships.test.js
+pnpm exec playwright install chromium webkit
+SITE_URL=http://localhost:3000 node --test tests/*.test.mjs
+# Repeat the touch regression in WebKit
+SITE_URL=http://localhost:3000 TEST_WEBKIT=1 node --test tests/exhibition-navigation.test.mjs
 ```
 
 ## 🧐 Directories?
@@ -146,27 +244,3 @@ Main branch is automatically deployed to the live site.
 [Live site](https://heritage.tudelft.nl/)
 
 [Changelog](https://github.com/digirati-co-uk/heritage.tudelft.nl/issues)
-
-## Updating Headless Static Site
-
-Ensure you have the headless static site origin:
-
-```sh
-git remote add -f hss git@github.com:digirati-co-uk/headless-static-site.git
-```
-
-Then you can pull changes using:
-
-```sh
-git subtree pull --prefix=packages/headless-static-site hss main
-```
-
-Or contribute changes back using:
-
-```sh
-git subtree push --prefix=packages/headless-static-site hss feature/my-feature
-```
-
-Where `feature/my-feature` is the name of a branch you want to push to the headless static site repository.
-
-Read more about this process here: https://www.atlassian.com/git/tutorials/git-subtree

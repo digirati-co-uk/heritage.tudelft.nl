@@ -16,13 +16,11 @@ export function LanguageSwitcher({ oldStyle }: { oldStyle?: boolean }) {
         className="group flex h-10 w-10 items-center justify-center rounded-full border border-white "
         href={pathname}
         locale={locale === "en" ? "nl" : "en"}
+        // The icon shows both languages; name the one the link switches to, in that language.
+        aria-label={locale === "en" ? "Nederlands" : "English"}
+        lang={locale === "en" ? "nl" : "en"}
       >
-        <svg
-          viewBox="0 0 40 45"
-          xmlns="http://www.w3.org/2000/svg"
-          width={22}
-          height={22}
-        >
+        <svg aria-hidden="true" viewBox="0 0 40 45" xmlns="http://www.w3.org/2000/svg" width={22} height={22}>
           <path
             className={locale === "nl" ? ac : ic}
             fill="#FFF"
@@ -42,20 +40,12 @@ export function LanguageSwitcher({ oldStyle }: { oldStyle?: boolean }) {
     <div>
       <ul className="flex gap-2">
         <li>
-          <Link
-            className={locale === "en" ? "text-white" : "text-gray-400"}
-            href={pathname}
-            locale="en"
-          >
+          <Link className={locale === "en" ? "text-white" : "text-gray-400"} href={pathname} locale="en">
             EN
           </Link>
         </li>
         <li>
-          <Link
-            href={pathname}
-            className={locale === "nl" ? "text-white" : "text-gray-400"}
-            locale="nl"
-          >
+          <Link href={pathname} className={locale === "nl" ? "text-white" : "text-gray-400"} locale="nl">
             NL
           </Link>
         </li>

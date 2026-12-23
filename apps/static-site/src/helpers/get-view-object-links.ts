@@ -23,5 +23,5 @@ export const getViewObjectLinks = cache(async function getViewObjectLinks(
       targetCanvasId: string;
     }>
   >;
-  return allImageServiceLinks[slug as any] || [];
+  return allImageServiceLinks?.[slug as any] || [];
 });
