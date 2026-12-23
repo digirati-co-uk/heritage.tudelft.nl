@@ -3,7 +3,9 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
-  // output: "export",
+  ...(process.env.NEXT_PUBLIC_LIVE_IIIF_PREVIEW === "1" && {
+    experimental: { turbopackFileSystemCacheForBuild: true },
+  }),
   transpilePackages: ["@repo/ui"],
   typescript: {
     ignoreBuildErrors: true,

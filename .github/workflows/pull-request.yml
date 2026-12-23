@@ -89,6 +89,8 @@ jobs:
         if: env.PREVIEW == 'true'
         run: |
           node .github/scripts/preview.mjs plan
+          echo "NPM_CONFIG_CACHE=$RUNNER_TEMP/preview-npm" >> "$GITHUB_ENV"
+          echo "NPM_CONFIG_PREFER_OFFLINE=true" >> "$GITHUB_ENV"
           # Debug builds use a different origin. Never carry their state into the preview.
           if [[ "$DEBUG_PREVIEW" == true ]]; then
             rm -rf apps/iiif/build apps/iiif/.iiif/cache .netlify
@@ -127,6 +129,14 @@ jobs:
             apps/iiif/build/meta/search/manifests.jsonl
             apps/iiif/build/**/collection.json
           key: delft-search-v1-${{ steps.plan.outputs.iiif }}
+
+      # Keep npx's pinned CLI separate from the pnpm store and Netlify credentials.
+      - name: Cache the preview deploy CLI
+        if: env.PREVIEW == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/preview-npm/_npx
+          key: delft-netlify-${{ runner.os }}-${{ runner.arch }}-node24-23.9.5
 
       - name: Prepare IIIF and publications in parallel
         id: prepare
@@ -203,14 +213,18 @@ jobs:
           NEXT_PUBLIC_TYPESENSE_API_KEY: ${{ steps.preview_search.outcome == 'success' && vars.TYPESENSE_PREVIEW_SEARCH_KEY || '8EOitKCMTbxUKPZNqUEoQS9M2RGvpkZS' }}
           NEXT_PUBLIC_TYPESENSE_COLLECTION_NAME: ${{ steps.preview_search.outcome == 'success' && format('preview-manifests-{0}', github.event.number) || vars.TYPESENSE_PRODUCTION_COLLECTION || 'production-manifests' }}
 
+      - name: Prepare deploy CLI for frontend-only changes
+        if: env.PREVIEW == 'true' && steps.site.outputs.reuse != 'true' && steps.prepare.outputs.reuse == 'true'
+        run: npx --yes netlify-cli@23.9.5 --version
+
       - name: Cache Next.js compilation
         if: env.PREVIEW == 'true' && steps.site.outputs.reuse != 'true'
         uses: actions/cache@v6
         with:
           path: apps/static-site/.next/cache
-          key: delft-next-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ steps.plan.outputs.site }}
+          key: delft-next-v3-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ steps.plan.outputs.site }}
           restore-keys: |
-            delft-next-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            delft-next-v3-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
       - name: Deploy changed Next.js preview
         if: env.PREVIEW == 'true' && steps.site.outputs.reuse != 'true'
