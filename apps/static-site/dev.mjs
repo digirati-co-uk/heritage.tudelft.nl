@@ -1,6 +1,4 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { setTimeout as delay } from "node:timers/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
@@ -25,18 +23,7 @@ function stop(code) {
 }
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => stop(0));
 
-// Turbopack does not run the Contentlayer webpack plugin. Keep the MDX
-// watcher alive and make the first compilation wait for its generated import.
+// Start both servers together. The dev instrumentation hook ensures the
+// first page waits for Contentlayer's generated module before compilation.
 start(join(dirname(require.resolve("contentlayer/package.json")), "bin/cli.cjs"), "dev");
-const deadline = Date.now() + 120_000;
-while (!stopping && !existsSync(".contentlayer/generated/index.mjs")) {
-  if (Date.now() >= deadline) {
-    console.error("Contentlayer did not generate its index within two minutes.");
-    stop(1);
-    break;
-  }
-  await delay(100);
-}
-if (!stopping) {
-  start(require.resolve("next/dist/bin/next"), "dev", "-H", "0.0.0.0", "--turbopack");
-}
+start(require.resolve("next/dist/bin/next"), "dev", "-H", "0.0.0.0", "--turbopack");
