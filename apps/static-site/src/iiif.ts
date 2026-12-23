@@ -20,10 +20,35 @@ export function relativeIIIFUrl(remoteOrLocal: string) {
   return remoteOrLocal;
 }
 
+// Local HSS starts listening before it publishes the first menu. Wait only
+// for these startup 404s. Other missing collections must still return promptly.
+const pendingMenu = new Set(["featured", "collections/site"]);
+
+async function fetchCollection(slug: string) {
+  const url = `${IIIF_URL}${slug}/collection.json`;
+  if (process.env.NODE_ENV !== "development" || IIIF_URL !== "http://localhost:7111/" || !pendingMenu.has(slug)) {
+    return fetch(url, fetchOptions);
+  }
+
+  const signal = AbortSignal.timeout(15_000);
+  try {
+    while (!signal.aborted) {
+      // Supplying the signal also opts out of Next's per-render fetch memoization.
+      const response = await fetch(url, { ...fetchOptions, signal });
+      if (response.status !== 404) return response;
+      await response.body?.cancel();
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  } finally {
+    pendingMenu.delete(slug);
+  }
+  return null;
+}
+
 export const loadCollection = cache(async function loadCollection(slug: string) {
   try {
-    const response = await fetch(`${IIIF_URL}${slug}/collection.json`, fetchOptions);
-    if (!response.ok) return { collection: null, meta: null };
+    const response = await fetchCollection(slug);
+    if (!response?.ok) return { collection: null, meta: null };
     return { collection: (await response.json()) as Collection, meta: {} };
   } catch {
     return { collection: null, meta: null };

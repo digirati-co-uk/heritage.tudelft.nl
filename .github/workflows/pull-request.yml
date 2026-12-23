@@ -36,7 +36,7 @@ jobs:
       - name: Test IIIF scripts, search and preview reuse
         run: |
           pnpm --filter @repo/iiif test
-          node --test apps/static-site/tests/search-indexing.test.mjs .github/scripts/preview.test.mjs
+          node --test apps/static-site/tests/{search-indexing,dev-startup}.test.mjs .github/scripts/preview.test.mjs
 
       - name: "Cleanup Netlify folder"
         run: |
@@ -217,15 +217,7 @@ jobs:
         if: env.PREVIEW == 'true' && steps.site.outputs.reuse != 'true' && steps.prepare.outputs.reuse == 'true'
         run: npx --yes netlify-cli@23.9.5 --version
 
-      - name: Cache Next.js compilation
-        if: env.PREVIEW == 'true' && steps.site.outputs.reuse != 'true'
-        uses: actions/cache@v6
-        with:
-          path: apps/static-site/.next/cache
-          key: delft-next-v3-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ steps.plan.outputs.site }}
-          restore-keys: |
-            delft-next-v3-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-
+      # Next 16.0.10 restricts Turbopack's production cache to canary builds.
       - name: Deploy changed Next.js preview
         if: env.PREVIEW == 'true' && steps.site.outputs.reuse != 'true'
         run: |

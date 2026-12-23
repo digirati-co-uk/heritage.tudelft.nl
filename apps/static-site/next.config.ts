@@ -1,11 +1,10 @@
+import { resolve } from "node:path";
 import { withContentlayer } from "next-contentlayer";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
-  ...(process.env.NEXT_PUBLIC_LIVE_IIIF_PREVIEW === "1" && {
-    experimental: { turbopackFileSystemCacheForBuild: true },
-  }),
+  turbopack: { root: resolve(__dirname, "../..") },
   transpilePackages: ["@repo/ui"],
   typescript: {
     ignoreBuildErrors: true,

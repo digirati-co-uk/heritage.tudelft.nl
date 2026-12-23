@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev -H 0.0.0.0 --webpack",
+    "dev": "node dev.mjs",
     "build:content": "contentlayer build",
     "build": "node prepare-content.mjs && next build",
     "start": "next start",

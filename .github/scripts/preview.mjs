@@ -69,7 +69,6 @@ async function main(command) {
       loadMarker(env.SITE_URL + "/hss-preview.json"),
     ]);
     output("iiif", iiif);
-    output("site", site);
     output("published", data?.id === iiif);
     output("previous", /^[a-f0-9]{64}$/.test(frontend?.id) ? frontend.id : "");
   } else if (command === "reuse") {
