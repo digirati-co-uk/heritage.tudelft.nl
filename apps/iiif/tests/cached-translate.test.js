@@ -12,3 +12,14 @@ test("a translation rate limit preserves source labels and previously cached tra
   assert.equal(await cachedTranslate("Datering", "nl", "en", unexpected), "Datering");
   assert.equal(await cachedTranslate("Titel", "nl", "en", unexpected), "Title");
 });
+
+test("Delft metadata labels are available offline", async () => {
+  const offline = () => assert.fail("Expected a pinned metadata label");
+  for (const [label, expected] of [
+    ["Chemische formule", "Chemical formula"],
+    ["Nickel-Strunz classificatie", "Nickel-Strunz classification"],
+    ["Nickel-Strunz classificaties", "Nickel-Strunz classifications"],
+  ]) {
+    assert.equal(await cachedTranslate(label, "nl", "en", offline), expected);
+  }
+});

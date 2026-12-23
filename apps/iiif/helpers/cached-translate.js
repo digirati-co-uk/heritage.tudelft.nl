@@ -1,4 +1,10 @@
-const cache = {};
+// Keep the current Delft metadata labels stable across preview builds.
+// Unfamiliar labels still use the normal lookup and rate-limit handling.
+const cache = {
+  "nl-en-Chemische formule": "Chemical formula",
+  "nl-en-Nickel-Strunz classificatie": "Nickel-Strunz classification",
+  "nl-en-Nickel-Strunz classificaties": "Nickel-Strunz classifications",
+};
 // The build runs in a fresh process. Stop sending new requests after a 429,
 // but keep serving translations already obtained during this build.
 let rateLimited = false;

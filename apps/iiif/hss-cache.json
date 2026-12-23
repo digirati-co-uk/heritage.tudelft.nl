@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "deterministic": true,
+  "baseUrlEnv": "IIIF_PREVIEW_URL",
+  "environment": [],
+  "portableEdits": {
+    "baseline": "delft-7c1c9fd-v1",
+    "roots": ["manifests"],
+    "collectors": [
+      "delft-image-source",
+      "delft-related",
+      "metadata-analysis",
+      "extract-part-of-collection"
+    ]
+  }
+}
