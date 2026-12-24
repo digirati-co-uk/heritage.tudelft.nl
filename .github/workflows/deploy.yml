@@ -6,6 +6,11 @@ on:
       - main
   workflow_dispatch:
     inputs:
+      static-site-only:
+        description: "Deploy the website using the existing IIIF deployment and search index"
+        required: false
+        default: false
+        type: boolean
       rebuild-index:
         description: "Rebuild search index"
         required: true
@@ -57,6 +62,7 @@ jobs:
             ${{ runner.os }}-next-build-${{ hashFiles('**/pnpm-lock.yaml') }}--
 
       - name: IIIF Netlify deploy (production)
+        if: ${{ !inputs.static-site-only }}
         id: netlify_iiif
         working-directory: apps/iiif
         run: |
@@ -95,6 +101,7 @@ jobs:
           NEXT_PUBLIC_TYPESENSE_COLLECTION_NAME: production-manifests
 
       - name: Build IIIF Search
+        if: ${{ !inputs.static-site-only }}
         working-directory: apps/static-site
         run: |
           node search-cli.ts index-manifests ${{ github.event.inputs.rebuild-index && '--recreate' || '' }}

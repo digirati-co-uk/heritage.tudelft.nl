@@ -145,6 +145,10 @@ Once you have a running build push to the project repo and open a pull request. 
 
 Main branch is automatically deployed to the live site.
 
+For a website-only release, run **Build and Deploy (production)** on `main`
+with `static-site-only` selected. This uses the existing IIIF deployment and
+skips search indexing, even if `rebuild-index` is selected.
+
 ## Useful links
 
 [UX Wireframe](https://www.figma.com/file/emiQTuM5feCweZT4soUY4MJg/Wires?node-id=0:1)
