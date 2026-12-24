@@ -53,6 +53,12 @@ Source code for the special collections and academic heritage website of Delft U
 
     Your site is now running at `http://localhost:3000`!
 
+The page-block editor and its box search run only in development. Keep the
+development server on loopback because the editor can change local files.
+Production and preview builds render the saved blocks on the server and return
+404 for `POST /api/page-blocks` and `GET /api/box`. Run
+`pnpm --filter static-site run test:editor` with Node.js 24 to check these restrictions.
+
 ## 🔎 Running search locally
 
 The static site uses Typesense for search. By default, the development server uses the production search endpoint. To run it locally, start the

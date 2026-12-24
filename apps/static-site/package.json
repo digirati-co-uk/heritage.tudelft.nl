@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev -H 0.0.0.0 --webpack",
+    "dev": "next dev -H 127.0.0.1 --webpack",
     "build:content": "contentlayer build",
     "build": "contentlayer build && next build",
     "start": "next start",
+    "test:editor": "node --test tests/editor-apis.test.mjs",
     "search": "node search-cli.ts",
     "search:manifests": "node search-cli.ts index-manifests",
     "search:status": "node search-cli.ts status",

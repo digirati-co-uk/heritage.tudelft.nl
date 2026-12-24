@@ -34,7 +34,7 @@ export async function PublicationPage(props: PublicationPageProps) {
 
   const updateMarkdown = async (markdown: string) => {
     "use server";
-    if (!markdown) return;
+    if (process.env.NODE_ENV !== "development" || !markdown) return;
     const filePath = join(cwd(), "content", props.publication._raw.sourceFilePath);
     await writeFile(filePath, markdown);
     revalidatePath("/[locale]/publications");

@@ -7,19 +7,22 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const queryClient = new QueryClient();
 
 interface SlotProps {
-  context: Record<string, string>;
   name: string;
-  children?: any;
-  className?: string;
+  value: string;
+  children: React.ReactNode;
 }
 
-export function SlotContext(props: any) {
-  const options = { resolver: directory.resolver };
-  const loader = createRemoteLoader(options as any);
+export function SlotContext(props: SlotProps) {
+  // Public pages render slots on the server. Only the editor needs to refetch them.
+  if (process.env.NODE_ENV !== "development") {
+    return props.children;
+  }
+
+  const loader = createRemoteLoader(directory);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <BaseSlotContext {...props} loader={loader} options={options}>
+      <BaseSlotContext {...props} loader={loader} options={directory}>
         {props.children}
       </BaseSlotContext>
     </QueryClientProvider>
