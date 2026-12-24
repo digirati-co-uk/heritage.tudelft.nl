@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { cwd } from "node:process";
 
 export async function createManifestBySlug(slug: string) {
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV !== "development") {
     return;
   }
   try {

@@ -24,6 +24,9 @@ jobs:
           node-version: 24
           cache: "pnpm"
 
+      - name: Test editor API restrictions
+        run: pnpm --filter static-site run test:editor
+
       - name: Build HSS
         working-directory: packages/headless-static-site
         run: pnpm run build
@@ -52,10 +55,13 @@ jobs:
       - name: Cache Next.js build cache
         uses: actions/cache@v6
         with:
-          path: apps/static-site/.next/cache
-          key: ${{ runner.os }}-iiif-cache-${{ hashFiles('**/pnpm-lock.yaml') }}--${{ hashFiles('app/static-site/src/**/*.ts', 'app/static-site/src/**/*.tsx') }}
+          # Never restore Next.js preview or Server Action keys (.previewinfo and .rscinfo).
+          path: |
+            apps/static-site/.next/cache/*
+            !apps/static-site/.next/cache/.*
+          key: ${{ runner.os }}-next-build-${{ hashFiles('**/pnpm-lock.yaml') }}--${{ hashFiles('apps/static-site/src/**/*.ts', 'apps/static-site/src/**/*.tsx') }}
           restore-keys: |
-            ${{ runner.os }}-iiif-cache-${{ hashFiles('**/pnpm-lock.yaml') }}
+            ${{ runner.os }}-next-build-${{ hashFiles('**/pnpm-lock.yaml') }}--
 
       - name: "Cleanup Netlify folder"
         run: |

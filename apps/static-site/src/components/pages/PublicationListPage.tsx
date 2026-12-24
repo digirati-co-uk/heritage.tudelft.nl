@@ -49,6 +49,7 @@ export async function PublicationListPage(props: PublicationListPageProps) {
           <NewArticle
             onCreate={async (data) => {
               "use server";
+              if (process.env.NODE_ENV !== "development") throw new Error("Editing disabled");
 
               const titleSlug = slug(data.title);
               const filePath = join(cwd(), "content/publications", props.locale, `${titleSlug}.mdx`);
