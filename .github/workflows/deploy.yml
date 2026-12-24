@@ -37,19 +37,24 @@ jobs:
           node-version: 24
           cache: "pnpm"
 
+      - name: Test editor API restrictions
+        run: pnpm --filter static-site run test:editor
+
       - name: Build HSS
         working-directory: packages/headless-static-site
         run: pnpm run build
 
+      # Never restore Next.js preview or Server Action keys (.previewinfo and .rscinfo).
       - uses: actions/cache@v6
         with:
           path: |
             ${{ env.STORE_PATH }}
             ${{ github.workspace }}/apps/docs/.next/cache
-            ${{ github.workspace }}/apps/static-site/.next/cache
-          key: ${{ runner.os }}-iiif-cache-${{ hashFiles('**/pnpm-lock.yaml') }}--${{ hashFiles('app/static-site/src/**/*.ts', 'app/static-site/src/**/*.tsx') }}
+            apps/static-site/.next/cache/*
+            !apps/static-site/.next/cache/.*
+          key: ${{ runner.os }}-next-build-${{ hashFiles('**/pnpm-lock.yaml') }}--${{ hashFiles('apps/static-site/src/**/*.ts', 'apps/static-site/src/**/*.tsx') }}
           restore-keys: |
-            ${{ runner.os }}-iiif-cache-${{ hashFiles('**/pnpm-lock.yaml') }}
+            ${{ runner.os }}-next-build-${{ hashFiles('**/pnpm-lock.yaml') }}--
 
       - name: IIIF Netlify deploy (production)
         id: netlify_iiif
